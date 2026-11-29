@@ -70,12 +70,16 @@ def download(host, user, password, path, output):
     return result
 
 
-def remote_digest(host, user, password, path):
+def remote_digest(host, user, password, path, expected_size=None):
     with tempfile.TemporaryFile() as data:
         result = download(host, user, password, path, data)
         if result.returncode == 78:
             return None
-        if result.returncode:
+        received_size = data.seek(0, os.SEEK_END)
+        # Some shared hosts send the complete payload but keep the FTPS data
+        # connection open until curl's low-speed timeout. A complete file is
+        # still safe to hash and prevents an otherwise endless redeploy loop.
+        if result.returncode and received_size != expected_size:
             raise OSError(f"FTPS read failed for {path} (curl exit {result.returncode})")
         data.seek(0)
         return hashlib.file_digest(data, "sha256").hexdigest()
@@ -90,7 +94,7 @@ def upload_verified(ftp, source, relative, release_id, host, user, password):
         raise OSError(f"FTPS upload failed for {relative} (curl exit {result.returncode})")
     with source.open("rb") as data:
         digest = hashlib.file_digest(data, "sha256").hexdigest()
-    if remote_digest(host, user, password, remote_temp) != digest:
+    if remote_digest(host, user, password, remote_temp, source.stat().st_size) != digest:
         raise RuntimeError(f"Uploaded file failed verification: {relative}")
     ftp.rename(temporary, relative.name)
     print(f"Published {relative}", flush=True)
@@ -199,7 +203,7 @@ def publish(ftp, files, release_id, host, user, password):
             remote_size = None
 
         same_file = remote_size == source.stat().st_size and remote_digest(
-            host, user, password, directory / relative.name,
+            host, user, password, directory / relative.name, source.stat().st_size,
         ) == digest
         if relative == PurePosixPath("content-defaults.js") and remote_size is not None:
             if same_file:
