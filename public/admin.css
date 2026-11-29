@@ -12,3 +12,4 @@
 .slide-upload-controls{display:grid;justify-items:start;gap:6px;min-width:0;flex:1 1 140px}
 .slide-source{font-size:11px;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
 @media(max-width:700px){.slide-fields{grid-template-columns:minmax(0,1fr)}}
+.field.has-error input,.field.has-error textarea,.field.has-error select{border-color:#ff704d;box-shadow:0 0 0 1px #ff704d}.field-error{color:#ff9070;font-size:11px;line-height:1.4}

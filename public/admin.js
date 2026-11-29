@@ -7,7 +7,15 @@
   function notice(message,error=false){const node=$('#notice');node.hidden=!message;node.textContent=message;node.className=error?'error':''}
   const date=value=>value?new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Moscow'}).format(new Date(value)):'ещё не опубликован';
   function state(){ $('#save-state').textContent=busy?'Сохраняю…':dirty?'Есть несохранённые изменения':revision?'Черновик сохранён':'Контент загружен';$('#published-state').textContent='Последняя публикация: '+date(published?.createdAt);for(const id of ['save','publish','preview','import'])$('#'+id).disabled=busy||!config; }
-  function changed(){dirty=true;notice('');state()}
+  function clearFieldError(path){
+    const input=document.querySelector('[data-path="'+CSS.escape(path)+'"]');
+    if(!input)return;
+    input.removeAttribute('aria-invalid');
+    const wrap=input.closest('.field');
+    wrap?.classList.remove('has-error');
+    wrap?.querySelector('.field-error')?.remove();
+  }
+  function changed(path){if(path)clearFieldError(path);dirty=true;notice('');state()}
   let cmsApi='auto';
   function apiUrl(path){
     if(cmsApi==='php')return '/api/admin/index.php?path='+encodeURIComponent(path);
@@ -39,10 +47,42 @@
     return data||{};
   }
   function apply(data){config=window.normalizeSiteContent(structuredClone(data.draft.content));revision=data.draft.revision;published=data.published;dirty=false;state()}
-  async function save(){if(busy)return false;busy=true;state();try{const data=await api('content',{method:'PUT',body:JSON.stringify({content:config,baseRevision:revision})});apply(data);notice('Черновик сохранён. Посетители увидят изменения после публикации.');return true}catch(error){notice(error.message,true);return false}finally{busy=false;state()}}
+  const linkPathPattern=/\.(image|thumbnail|cardImage|preview|video|portrait|cursor|telegram|caseUrl|url)$/;
+  const firstHttpPath=(value,path='')=>{
+    if(typeof value==='string')return /^http:\/\//i.test(value)&&linkPathPattern.test('.'+path)?path:'';
+    if(!value||typeof value!=='object')return '';
+    for(const [key,item] of Object.entries(value)){const found=firstHttpPath(item,path?path+'.'+key:key);if(found)return found}
+    return '';
+  };
+  const pathTab=path=>path.startsWith('works.')?'works':path.startsWith('hero.slides.')?'slides':path.startsWith('hero.socials.')||path.startsWith('contacts.')?'contacts':path.startsWith('principles.')?'principles':path.startsWith('about.')?'about':path.startsWith('effects.')||path.startsWith('meta.')?'effects':'';
+  async function revealFieldError(path,message){
+    const targetTab=pathTab(path);
+    if(targetTab&&targetTab!==tab){tab=targetTab;await render()}
+    const input=document.querySelector('[data-path="'+CSS.escape(path)+'"]');
+    if(input){
+      const wrap=input.closest('.field');
+      input.setAttribute('aria-invalid','true');
+      wrap?.classList.add('has-error');
+      let detail=wrap?.querySelector('.field-error');
+      if(wrap&&!detail){detail=create('small','field-error');wrap.append(detail)}
+      if(detail)detail.textContent=message;
+      input.focus({preventScroll:true});
+      wrap?.scrollIntoView({behavior:'smooth',block:'center'});
+    }
+    notice(message,true);
+  }
+  async function save(){
+    if(busy)return false;
+    const httpPath=firstHttpPath(config);
+    if(httpPath){await revealFieldError(httpPath,'Замените http:// на https://. Админка публикует только защищённые ссылки.');return false}
+    busy=true;state();
+    try{const data=await api('content',{method:'PUT',body:JSON.stringify({content:config,baseRevision:revision})});apply(data);notice('Черновик сохранён. Посетители увидят изменения после публикации.');return true}
+    catch(error){const path=/^Недопустимая ссылка:\s*(.+)$/.exec(error.message)?.[1];if(path)await revealFieldError(path,'Проверьте ссылку: используйте https:// или оставьте поле пустым.');else notice(error.message,true);return false}
+    finally{busy=false;state()}
+  }
   async function publish(){if(dirty||!revision){if(!await save())return}busy=true;state();try{published=await api('publish',{method:'POST',body:JSON.stringify({revision})});notice('Изменения опубликованы. Обновите сайт, чтобы увидеть новую версию.')}catch(error){notice(error.message,true)}finally{busy=false;state()}}
   const read=path=>path.split('.').reduce((obj,key)=>obj[key],config);
-  const write=(path,value)=>{const parts=path.split('.');const key=parts.pop();parts.reduce((obj,k)=>obj[k],config)[key]=value;changed()};
+  const write=(path,value)=>{const parts=path.split('.');const key=parts.pop();parts.reduce((obj,k)=>obj[k],config)[key]=value;changed(path)};
   function section(title){const panel=create('section','section'),heading=create('h2','',title),fields=create('div','fields');panel.append(heading,fields);$('#content').append(panel);return{panel,fields,heading}}
   const mediaUrl=value=>value?.startsWith('assets/')?'/'+value:value||'';
   function field(target,path,label,type='text',hint=''){
@@ -177,7 +217,7 @@
       radio.onchange=()=>{config.hero.initialSlide=i;changed()};
       label.append(radio,create('span','','Показывать первым'));
       field(details,`hero.slides.${i}.title`,'Название слайда');
-      field(details,`hero.slides.${i}.caseUrl`,'Ссылка на проект','text','Открывается в новой вкладке.');
+      field(details,`hero.slides.${i}.caseUrl`,'Ссылка на проект','text','Используйте https://. Открывается в новой вкладке.');
       details.append(label);
       target.append(details);
       slideUpload(target,item);
@@ -231,7 +271,7 @@
       changed();render();
     });
   }
-  function works(){intro('Добавляйте работы, меняйте порядок, превью и видео. Выключенная работа остаётся в админке, но скрыта на сайте.');let s=section('Настройки раздела');fields(s.fields,[['visibility.works','Показывать раздел','checkbox'],['works.allLabel','Подпись «Все кейсы»'],['works.caseLabel','Подпись кнопки кейса']]);config.works.items.forEach((item,i)=>{const target=listItem(item.title||'Работа '+(i+1),i,config.works.items);fields(target,[[`works.items.${i}.visible`,'Показывать работу','checkbox'],[`works.items.${i}.title`,'Название'],[`works.items.${i}.client`,'Подпись клиента'],[`works.items.${i}.category`,'Категория'],[`works.items.${i}.number`,'Номер'],[`works.items.${i}.duration`,'Срок проекта'],[`works.items.${i}.description`,'Описание','textarea'],[`works.items.${i}.caseUrl`,'Ссылка на полный кейс','text','Оставьте пустой, чтобы открывалось встроенное окно с видео.'],[`works.items.${i}.preview`,'Превью','media'],[`works.items.${i}.video`,'Видео','video'],[`works.items.${i}.previewAlt`,'Описание изображения']])});addButton('+ Добавить работу',()=>{if(config.works.items.length>=30){notice('Максимум 30 работ.',true);return}const example=config.works.items[0]||window.SITE_DEFAULTS?.works.items[0];config.works.items.push(example?{...structuredClone(example),id:crypto.randomUUID(),title:'Новая работа',visible:false}:{id:crypto.randomUUID(),title:'Новая работа',client:'',category:'web',number:'',description:'',duration:'',preview:'assets/works/render-courses.jpg',previewAlt:'',video:'assets/works/demo.mp4',caseUrl:'',visible:false});changed();render()})}
+  function works(){intro('Добавляйте работы, меняйте порядок, превью и видео. Выключенная работа остаётся в админке, но скрыта на сайте.');let s=section('Настройки раздела');fields(s.fields,[['visibility.works','Показывать раздел','checkbox'],['works.allLabel','Подпись «Все кейсы»'],['works.caseLabel','Подпись кнопки кейса']]);config.works.items.forEach((item,i)=>{const target=listItem(item.title||'Работа '+(i+1),i,config.works.items);fields(target,[[`works.items.${i}.visible`,'Показывать работу','checkbox'],[`works.items.${i}.title`,'Название'],[`works.items.${i}.client`,'Подпись клиента'],[`works.items.${i}.category`,'Категория'],[`works.items.${i}.number`,'Номер'],[`works.items.${i}.duration`,'Срок проекта'],[`works.items.${i}.description`,'Описание','textarea'],[`works.items.${i}.caseUrl`,'Ссылка на полный кейс','text','Используйте https:// или оставьте поле пустым, чтобы открывалось встроенное видео.'],[`works.items.${i}.preview`,'Превью','media'],[`works.items.${i}.video`,'Видео','video'],[`works.items.${i}.previewAlt`,'Описание изображения']])});addButton('+ Добавить работу',()=>{if(config.works.items.length>=30){notice('Максимум 30 работ.',true);return}const example=config.works.items[0]||window.SITE_DEFAULTS?.works.items[0];config.works.items.push(example?{...structuredClone(example),id:crypto.randomUUID(),title:'Новая работа',visible:false}:{id:crypto.randomUUID(),title:'Новая работа',client:'',category:'web',number:'',description:'',duration:'',preview:'assets/works/render-courses.jpg',previewAlt:'',video:'assets/works/demo.mp4',caseUrl:'',visible:false});changed();render()})}
   function navigation(){
     const s=section('Навигация');
     field(s.fields,'hero.worksLabel','Пункт меню «Работы»');
