@@ -15,7 +15,7 @@
     "brand": "ANDREIKO",
     "agency": "AGENCY",
     "intro": "Для основателей, которые любят то, что создают. Смыслы, тексты, внимание к деталям. Только ручная работа. Без шаблонов.",
-    "worksLabel": "Работы",
+    "worksLabel": "Наши работы",
     "services": [
       {
         "title": "Разработка стратегий",
@@ -66,6 +66,7 @@
         "thumbnailCrop": false,
         "cardImage": "assets/work3.png",
         "cardCrop": false,
+        "previewVideo": "",
         "caseUrl": ""
       },
       {
@@ -77,6 +78,7 @@
         "thumbnailCrop": false,
         "cardImage": "assets/work4.png",
         "cardCrop": false,
+        "previewVideo": "",
         "caseUrl": ""
       },
       {
@@ -88,6 +90,7 @@
         "thumbnailCrop": true,
         "cardImage": "assets/work2.png",
         "cardCrop": true,
+        "previewVideo": "",
         "caseUrl": ""
       },
       {
@@ -99,6 +102,7 @@
         "thumbnailCrop": false,
         "cardImage": "assets/work5.png",
         "cardCrop": false,
+        "previewVideo": "",
         "caseUrl": ""
       },
       {
@@ -110,6 +114,7 @@
         "thumbnailCrop": false,
         "cardImage": "assets/work6.png",
         "cardCrop": false,
+        "previewVideo": "",
         "caseUrl": ""
       }
     ],
@@ -164,6 +169,7 @@
     ]
   },
   "works": {
+    "pageIntro": "Мы работаем с брендами, которые готовы вести за собой. Помогаем им расти через дизайн и digital. Здесь — проекты, в которые мы вложили смысл, характер и внимание к каждой детали.",
     "allLabel": "смотреть все кейсы",
     "caseLabel": "[ полный кейс ]",
     "items": [
@@ -178,8 +184,13 @@
         "preview": "assets/works/render-courses.jpg",
         "previewAlt": "Превью проекта RENDER.COURSES — UNIQOS",
         "video": "assets/works/demo.mp4",
+        "gallery": [
+          "assets/works/render-courses.jpg",
+          "assets/works/demo.mp4"
+        ],
         "caseUrl": "",
-        "visible": true
+        "visible": true,
+        "featured": true
       },
       {
         "id": "work-2",
@@ -192,8 +203,13 @@
         "preview": "assets/works/river-black.jpg",
         "previewAlt": "Превью проекта RIVER BLACK — оранжевые архитектурные рёбра",
         "video": "assets/works/demo.mp4",
+        "gallery": [
+          "assets/works/river-black.jpg",
+          "assets/works/demo.mp4"
+        ],
         "caseUrl": "",
-        "visible": true
+        "visible": true,
+        "featured": true
       },
       {
         "id": "work-3",
@@ -206,8 +222,13 @@
         "preview": "assets/works/infinity-frameworks.jpg",
         "previewAlt": "Превью проекта INFINITY FRAMEWORKS — Aeorim",
         "video": "assets/works/demo.mp4",
+        "gallery": [
+          "assets/works/infinity-frameworks.jpg",
+          "assets/works/demo.mp4"
+        ],
         "caseUrl": "",
-        "visible": true
+        "visible": true,
+        "featured": true
       }
     ]
   },

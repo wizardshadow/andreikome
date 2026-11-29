@@ -96,12 +96,29 @@ def upload_verified(ftp, source, relative, release_id, host, user, password):
     print(f"Published {relative}", flush=True)
 
 
-def add_slide_link_fields(content):
+def add_cms_fields(content):
     # The legacy PHP CMS uses the published file as its validation template.
     changed = False
+    if content.get("hero", {}).get("worksLabel") == "Работы":
+        content["hero"]["worksLabel"] = "Наши работы"
+        changed = True
     for slide in content["hero"]["slides"]:
         if "caseUrl" not in slide:
             slide["caseUrl"] = ""
+            changed = True
+        if "previewVideo" not in slide:
+            slide["previewVideo"] = ""
+            changed = True
+    works = content["works"]
+    if "pageIntro" not in works:
+        works["pageIntro"] = "Мы работаем с брендами, которые готовы вести за собой. Помогаем им расти через дизайн и digital. Здесь — проекты, в которые мы вложили смысл, характер и внимание к каждой детали."
+        changed = True
+    for item in works["items"]:
+        if "gallery" not in item:
+            item["gallery"] = [value for value in (item.get("preview"), item.get("video")) if value]
+            changed = True
+        if "featured" not in item:
+            item["featured"] = bool(item.get("visible"))
             changed = True
     return changed
 
@@ -123,7 +140,7 @@ def publish_cms_content(ftp, relative, payload, expected_digest, release_id, hos
     return True
 
 
-def migrate_cms_slide_links(ftp, relative, release_id, host, user, password):
+def migrate_cms_fields(ftp, relative, release_id, host, user, password):
     remote_path = PurePosixPath("/") / relative
     with tempfile.TemporaryFile() as public_file:
         result = download(host, user, password, remote_path, public_file)
@@ -136,12 +153,12 @@ def migrate_cms_slide_links(ftp, relative, release_id, host, user, password):
     if not equals or prefix.strip() != "window.SITE_DEFAULTS":
         raise RuntimeError("Unexpected public CMS content format")
     content = json.loads(data.strip().removesuffix(";"))
-    if not add_slide_link_fields(content):
+    if not add_cms_fields(content):
         return
 
     digest = hashlib.sha256(current).hexdigest()
     if publish_cms_content(ftp, relative, cms_content_bytes(content), digest, release_id, host, user, password):
-        print("Added slide link fields to the public CMS template", flush=True)
+        print("Added works page fields to the public CMS template", flush=True)
 
 
 def restore_cms_content(ftp, relative, default_digest, release_id, host, user, password):
@@ -159,7 +176,7 @@ def restore_cms_content(ftp, relative, default_digest, release_id, host, user, p
     if not isinstance(content, dict) or not content:
         raise RuntimeError("The CMS publication is missing its content")
 
-    add_slide_link_fields(content)
+    add_cms_fields(content)
     payload = cms_content_bytes(content)
     if hashlib.sha256(payload).hexdigest() == default_digest:
         return
@@ -188,7 +205,7 @@ def publish(ftp, files, release_id, host, user, password):
             if same_file:
                 restore_cms_content(ftp, relative, digest, release_id, host, user, password)
             else:
-                migrate_cms_slide_links(ftp, relative, release_id, host, user, password)
+                migrate_cms_fields(ftp, relative, release_id, host, user, password)
             print("Preserved the public CMS content file", flush=True)
             continue
         if same_file:

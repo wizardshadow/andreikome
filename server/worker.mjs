@@ -7,9 +7,15 @@ function withContentDefaults(input){
   const hero=input.hero;
   const slides=hero?.slides;
   const normalizedHero=Array.isArray(slides)
-    ? {...hero,slides:slides.map(slide=>slide&&typeof slide==='object'&&!Array.isArray(slide)?{caseUrl:'',...slide}:slide)}
+    ? {...hero,slides:slides.map(slide=>slide&&typeof slide==='object'&&!Array.isArray(slide)?{caseUrl:'',previewVideo:'',...slide}:slide)}
     : hero;
-  return {...input,hero:normalizedHero,about:{...DEFAULT_CONTENT.about,...input.about},visibility:{...DEFAULT_CONTENT.visibility,...input.visibility}};
+  const inputWorks=input.works||{};
+  const works={...DEFAULT_CONTENT.works,...inputWorks};
+  works.items=(Array.isArray(inputWorks.items)?inputWorks.items:DEFAULT_CONTENT.works.items).map(item=>{
+    const gallery=Array.isArray(item.gallery)&&item.gallery.length?item.gallery.filter(value=>typeof value==='string'&&value):[item.preview,item.video].filter(Boolean);
+    return {...item,gallery,featured:item.featured??item.visible??false};
+  });
+  return {...input,hero:normalizedHero,works,about:{...DEFAULT_CONTENT.about,...input.about},visibility:{...DEFAULT_CONTENT.visibility,...input.visibility}};
 }
 function validateContent(input){
   input=withContentDefaults(input);
@@ -20,7 +26,7 @@ function validateContent(input){
     if(typeof value!==typeof template)failure('Некорректный тип: '+path);
     if(typeof value==='string'){
       if(value.length>12000)failure('Слишком длинный текст: '+path);
-      if(/\.(image|thumbnail|cardImage|preview|video|portrait|cursor|telegram|caseUrl|url)$/.test(path)&&!allowedUrl(value))failure('Недопустимая ссылка: '+path);
+      if(/\.(image|thumbnail|cardImage|preview|video|previewVideo|portrait|cursor|telegram|caseUrl|url)$/i.test(path)&&!allowedUrl(value))failure('Недопустимая ссылка: '+path);
       if((path==='meta.accent'||path==='about.accent')&&!/^#[0-9a-f]{6}$/i.test(value))failure('Цвет должен иметь формат #RRGGBB');
     }
     if(typeof value==='number'){
@@ -55,10 +61,10 @@ function dataResponse(data,type,request,etag,extra={}){
   headers['Content-Length']=String(data.length);return new Response(request.method==='HEAD'?null:data,{status,headers});
 }
 async function upload(request,store){
-  const type=request.headers.get('Content-Type')?.split(';')[0];const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif','image/svg+xml':'svg','video/mp4':'mp4','audio/mpeg':'mp3'}[type];if(!ext)failure('Поддерживаются PNG, JPG, WEBP, GIF, AVIF, SVG, MP4 и MP3');
+  const type=request.headers.get('Content-Type')?.split(';')[0];const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif','image/svg+xml':'svg','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3'}[type];if(!ext)failure('Поддерживаются PNG, JPG, WEBP, GIF, AVIF, SVG, MP4, WEBM и MP3');
   const limit=25*1024*1024;if(Number(request.headers.get('Content-Length'))>limit)failure('Максимальный размер файла — 25 МБ',413);
   const data=new Uint8Array(await request.arrayBuffer());if(!data.length||data.length>limit)failure('Файл пустой или превышает 25 МБ',413);
-  const head=new TextDecoder().decode(data.slice(0,200));const valid=ext==='png'?data[0]===137&&head.includes('PNG'):ext==='jpg'?data[0]===255&&data[1]===216:ext==='webp'?head.startsWith('RIFF')&&head.includes('WEBP'):ext==='gif'?head.startsWith('GIF8'):ext==='mp4'||ext==='avif'?head.includes('ftyp'):ext==='mp3'?head.startsWith('ID3')||data[0]===255:true;if(!valid)failure('Содержимое файла не соответствует формату');
+  const head=new TextDecoder().decode(data.slice(0,200));const valid=ext==='png'?data[0]===137&&head.includes('PNG'):ext==='jpg'?data[0]===255&&data[1]===216:ext==='webp'?head.startsWith('RIFF')&&head.includes('WEBP'):ext==='gif'?head.startsWith('GIF8'):ext==='mp4'||ext==='avif'?head.includes('ftyp'):ext==='webm'?data[0]===0x1a&&data[1]===0x45&&data[2]===0xdf&&data[3]===0xa3:ext==='mp3'?head.startsWith('ID3')||data[0]===255:true;if(!valid)failure('Содержимое файла не соответствует формату');
   if(ext==='svg'){const source=new TextDecoder().decode(data);if(!/<svg[\s>]/i.test(source)||/<script|<foreignObject|on\w+\s*=|javascript:|<!ENTITY|<\?xml-stylesheet|(?:href|src)\s*=\s*["'](?!#)/i.test(source))failure('SVG содержит неподдерживаемые активные элементы')}
   const id=crypto.randomUUID(),key='media/'+id+'.'+ext;let name='Файл';try{name=decodeURIComponent(request.headers.get('X-File-Name')||'Файл').slice(0,200)}catch{}
   const item={id,name,url:'/'+key,type,size:data.length,createdAt:new Date().toISOString()};await store.put(key,data,{httpMetadata:{contentType:type},customMetadata:{name}});await store.put('cms/uploads/'+id+'.json',JSON.stringify(item));return item;
@@ -99,9 +105,10 @@ export default{async fetch(request,env){try{
   }
   if(path==='/preview'){admin(request);const state=await snapshot(env);return new Response(pageHtml(state.draft.content),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex','X-Frame-Options':'SAMEORIGIN'}})}
   if(path==='/ANDREIKO-Agency.zip')return await downloadZip(env);
-  if(path==='/media/'||path.startsWith('/media/')){if(!/^\/media\/[\da-f-]{36}\.(png|jpg|webp|gif|avif|svg|mp4|mp3)$/.test(path))failure('Не найдено',404);const obj=await bucket(env).get(path.slice(1));if(!obj)failure('Файл не найден',404);return dataResponse(new Uint8Array(await obj.arrayBuffer()),obj.httpMetadata?.contentType||'application/octet-stream',request,obj.etag,{'Cache-Control':'public, max-age=31536000, immutable','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'"})}
+  if(path==='/media/'||path.startsWith('/media/')){if(!/^\/media\/[\da-f-]{36}\.(png|jpg|webp|gif|avif|svg|mp4|webm|mp3)$/.test(path))failure('Не найдено',404);const obj=await bucket(env).get(path.slice(1));if(!obj)failure('Файл не найден',404);return dataResponse(new Uint8Array(await obj.arrayBuffer()),obj.httpMetadata?.contentType||'application/octet-stream',request,obj.etag,{'Cache-Control':'public, max-age=31536000, immutable','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'"})}
   if(!['GET','HEAD'].includes(request.method))failure('Метод не поддерживается',405);
   if(path==='/'||path==='/index.html')return new Response(request.method==='HEAD'?null:pageHtml((await published(env)).content),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+  if(path==='/works')return Response.redirect(url.origin+'/works/'+url.search,301);
   if(path==='/music')return Response.redirect(url.origin+'/music/'+url.search,301);
-  const key=path==='/music/'?'music/index.html':cleanPath(path);if(key==='admin.html')failure('Не найдено',404);const asset=STATIC_ASSETS[key];if(!asset)failure('Не найдено',404);return dataResponse(bytes(asset),asset.type,request,asset.etag,asset.text?{'Cache-Control':'no-cache'}:{});
+  const key=path==='/music/'?'music/index.html':path==='/works/'?'works/index.html':cleanPath(path);if(key==='admin.html')failure('Не найдено',404);const asset=STATIC_ASSETS[key];if(!asset){const page=STATIC_ASSETS['404.html'];return new Response(request.method==='HEAD'?null:page.body,{status:404,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Robots-Tag':'noindex'}})}return dataResponse(bytes(asset),asset.type,request,asset.etag,asset.text?{'Cache-Control':'no-cache'}:{});
 }catch(error){return json({error:error.status?error.message:'Не удалось выполнить операцию. Повторите попытку.'},error.status||500)}}};

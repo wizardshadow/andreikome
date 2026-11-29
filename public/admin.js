@@ -47,7 +47,7 @@
     return data||{};
   }
   function apply(data){config=window.normalizeSiteContent(structuredClone(data.draft.content));revision=data.draft.revision;published=data.published;dirty=false;state()}
-  const linkPathPattern=/\.(image|thumbnail|cardImage|preview|video|portrait|cursor|telegram|caseUrl|url)$/;
+  const linkPathPattern=/\.(image|thumbnail|cardImage|preview|video|previewVideo|portrait|cursor|telegram|caseUrl|url)$/i;
   const firstHttpPath=(value,path='')=>{
     if(typeof value==='string')return /^http:\/\//i.test(value)&&linkPathPattern.test('.'+path)?path:'';
     if(!value||typeof value!=='object')return '';
@@ -97,7 +97,7 @@
     else{input=create('input');input.type=type==='checkbox'?'checkbox':type==='number'?'number':type==='color'?'color':'text';if(type==='checkbox')input.checked=value;else input.value=value;if(type==='number')input.step=path.endsWith('grainOpacity')?'0.001':'1'}
     input.dataset.path=path;const update=()=>write(path,type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value);input.addEventListener(type==='checkbox'||type==='section'?'change':'input',update);
     if(type==='media'||type==='video'){
-      const row=create('div','media-input'),button=create('button','secondary','Загрузить'),picker=create('input');button.type='button';picker.type='file';picker.hidden=true;picker.accept=type==='video'?'video/mp4':'image/*';button.onclick=event=>{event.preventDefault();picker.click()};picker.onchange=async()=>{const file=picker.files[0];if(!file)return;button.disabled=true;button.textContent='Загружаю…';try{const item=await upload(file);input.value=item.url;write(path,item.url);preview.src=item.url;preview.hidden=false;notice('Файл загружен. Сохраните черновик, чтобы закрепить его в контенте.')}catch(error){notice(error.message,true)}finally{button.disabled=false;button.textContent='Загрузить'}};row.append(input,button,picker);wrap.append(row);const preview=create(type==='video'?'video':'img','media-preview');preview.src=mediaUrl(value);preview.hidden=!value;if(type==='video'){preview.controls=true;preview.preload='metadata';preview.muted=true}else preview.alt=label;input.addEventListener('change',()=>{preview.src=mediaUrl(input.value);preview.hidden=!input.value});wrap.append(preview)
+      const row=create('div','media-input'),button=create('button','secondary','Загрузить'),picker=create('input');button.type='button';picker.type='file';picker.hidden=true;picker.accept=type==='video'?'video/mp4,video/webm':'image/*';button.onclick=event=>{event.preventDefault();picker.click()};picker.onchange=async()=>{const file=picker.files[0];if(!file)return;button.disabled=true;button.textContent='Загружаю…';try{const item=await upload(file);input.value=item.url;write(path,item.url);preview.src=item.url;preview.hidden=false;notice('Файл загружен. Сохраните черновик, чтобы закрепить его в контенте.')}catch(error){notice(error.message,true)}finally{button.disabled=false;button.textContent='Загрузить'}};row.append(input,button,picker);wrap.append(row);const preview=create(type==='video'?'video':'img','media-preview');preview.src=mediaUrl(value);preview.hidden=!value;if(type==='video'){preview.controls=true;preview.preload='metadata';preview.muted=true}else preview.alt=label;input.addEventListener('change',()=>{preview.src=mediaUrl(input.value);preview.hidden=!input.value});wrap.append(preview)
     }else wrap.append(input);
     if(hint)wrap.append(create('small','hint',hint));target.append(wrap);return input;
   }
@@ -126,7 +126,7 @@
     video.preload='auto';
     try{
       await new Promise((resolve,reject)=>{
-        const failed=()=>reject(new Error('Не удалось прочитать первый кадр. Проверьте, что MP4 воспроизводится в браузере.'));
+        const failed=()=>reject(new Error('Не удалось прочитать первый кадр. Проверьте, что видео воспроизводится в браузере.'));
         const timeout=setTimeout(failed,12000);
         video.onloadeddata=()=>{clearTimeout(timeout);resolve()};
         video.onerror=()=>{clearTimeout(timeout);failed()};
@@ -139,7 +139,7 @@
       canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));
       if(!blob)throw new Error('Не удалось создать превью.');
-      return new File([blob],file.name.replace(/\.mp4$/i,'')+'-poster.jpg',{type:'image/jpeg'});
+      return new File([blob],file.name.replace(/\.(mp4|webm)$/i,'')+'-poster.jpg',{type:'image/jpeg'});
     }finally{
       video.removeAttribute('src');
       video.load();
@@ -163,11 +163,11 @@
       }
     }
     const controls=create('div','slide-upload-controls');
-    const button=create('button','secondary','Загрузить слайд');
+    const button=create('button','secondary','Загрузить фон слайда');
     const picker=create('input');
     button.type='button';
     picker.type='file';
-    picker.accept='image/jpeg,image/png,image/gif,image/webp,image/avif,image/svg+xml,video/mp4';
+    picker.accept='image/jpeg,image/png,image/gif,image/webp,image/avif,image/svg+xml,video/mp4,video/webm';
     picker.hidden=true;
     button.onclick=()=>picker.click();
     picker.onchange=async()=>{
@@ -180,7 +180,7 @@
       const uploaded=[];
       try{
         if(file.size>25*1024*1024)throw new Error('Максимальный размер файла — 25 МБ.');
-        const isVideo=file.type==='video/mp4';
+        const isVideo=file.type==='video/mp4'||file.type==='video/webm';
         const poster=isVideo?await capturePoster(file):null;
         const media=await upload(file);
         uploaded.push(media);
@@ -196,7 +196,7 @@
         await Promise.allSettled(uploaded.map(media=>api('media/'+media.id,{method:'DELETE'})));
         notice(error.message,true);
       }
-      finally{busy=false;state();button.disabled=false;button.textContent='Загрузить слайд'}
+      finally{busy=false;state();button.disabled=false;button.textContent='Загрузить фон слайда'}
     };
     controls.append(button,picker,source);
     group.append(preview,controls);
@@ -218,13 +218,14 @@
       label.append(radio,create('span','','Показывать первым'));
       field(details,`hero.slides.${i}.title`,'Название слайда');
       field(details,`hero.slides.${i}.caseUrl`,'Ссылка на проект','text','Используйте https://. Открывается в новой вкладке.');
+      field(details,`hero.slides.${i}.previewVideo`,'Видео крупного превью справа','video','MP4 или WEBM. Если поле пустое, крупное превью не показывается.');
       details.append(label);
       target.append(details);
       slideUpload(target,item);
     });
     addButton('+ Добавить слайд',()=>{
       if(config.hero.slides.length>=20){notice('Максимум 20 слайдов.',true);return}
-      config.hero.slides.push({id:crypto.randomUUID(),title:'Новый слайд',image:'',thumbnail:'',thumbnailAlt:'',thumbnailCrop:false,cardImage:'',cardCrop:false,caseUrl:''});
+      config.hero.slides.push({id:crypto.randomUUID(),title:'Новый слайд',image:'',thumbnail:'',thumbnailAlt:'',thumbnailCrop:false,cardImage:'',cardCrop:false,previewVideo:'',caseUrl:''});
       changed();render();
     });
   }
@@ -271,7 +272,27 @@
       changed();render();
     });
   }
-  function works(){intro('Добавляйте работы, меняйте порядок, превью и видео. Выключенная работа остаётся в админке, но скрыта на сайте.');let s=section('Настройки раздела');fields(s.fields,[['visibility.works','Показывать раздел','checkbox'],['works.allLabel','Подпись «Все кейсы»'],['works.caseLabel','Подпись кнопки кейса']]);config.works.items.forEach((item,i)=>{const target=listItem(item.title||'Работа '+(i+1),i,config.works.items);fields(target,[[`works.items.${i}.visible`,'Показывать работу','checkbox'],[`works.items.${i}.title`,'Название'],[`works.items.${i}.client`,'Подпись клиента'],[`works.items.${i}.category`,'Категория'],[`works.items.${i}.number`,'Номер'],[`works.items.${i}.duration`,'Срок проекта'],[`works.items.${i}.description`,'Описание','textarea'],[`works.items.${i}.caseUrl`,'Ссылка на полный кейс','text','Используйте https:// или оставьте поле пустым, чтобы открывалось встроенное видео.'],[`works.items.${i}.preview`,'Превью','media'],[`works.items.${i}.video`,'Видео','video'],[`works.items.${i}.previewAlt`,'Описание изображения']])});addButton('+ Добавить работу',()=>{if(config.works.items.length>=30){notice('Максимум 30 работ.',true);return}const example=config.works.items[0]||window.SITE_DEFAULTS?.works.items[0];config.works.items.push(example?{...structuredClone(example),id:crypto.randomUUID(),title:'Новая работа',visible:false}:{id:crypto.randomUUID(),title:'Новая работа',client:'',category:'web',number:'',description:'',duration:'',preview:'assets/works/render-courses.jpg',previewAlt:'',video:'assets/works/demo.mp4',caseUrl:'',visible:false});changed();render()})}
+  function workGallery(target,item,index){
+    const wrap=create('div','work-gallery-admin'),heading=create('div','work-gallery-heading'),title=create('strong','','Галерея /works'),button=create('button','secondary','+ Загрузить медиа'),picker=create('input');
+    picker.type='file';picker.multiple=true;picker.hidden=true;picker.accept='image/jpeg,image/gif,video/mp4,video/webm';
+    button.type='button';button.onclick=event=>{event.preventDefault();picker.click()};heading.append(title,button,picker);wrap.append(heading);
+    const list=create('div','work-gallery-list');
+    (item.gallery||[]).forEach((url,mediaIndex)=>{
+      const card=create('div','work-gallery-item'),isVideo=/\.(mp4|webm)(?:[?#]|$)/i.test(url),preview=create(isVideo?'video':'img','media-preview'),controls=create('div','item-controls');
+      preview.src=mediaUrl(url);if(isVideo){preview.muted=true;preview.controls=true;preview.preload='metadata'}else preview.alt=item.previewAlt||item.title;
+      for(const [label,direction] of [['↑',-1],['↓',1]]){const move=create('button','small-button',label);move.type='button';move.disabled=mediaIndex+direction<0||mediaIndex+direction>=item.gallery.length;move.onclick=()=>{const to=mediaIndex+direction;[item.gallery[mediaIndex],item.gallery[to]]=[item.gallery[to],item.gallery[mediaIndex]];changed();render()};controls.append(move)}
+      const remove=create('button','small-button danger','Удалить');remove.type='button';remove.onclick=()=>{item.gallery.splice(mediaIndex,1);changed();render()};controls.append(remove);card.append(preview,controls);list.append(card);
+    });
+    if(!item.gallery?.length)list.append(create('p','muted','Добавьте JPG, GIF, MP4 или WEBM. Пока галерея пуста, страница использует основное превью и видео.'));
+    picker.onchange=async()=>{const files=[...picker.files];if(!files.length)return;button.disabled=true;button.textContent='Загружаю…';try{item.gallery??=[];for(const file of files){const media=await upload(file);item.gallery.push(media.url)}changed();notice('Медиа добавлены в галерею. Сохраните черновик.');await render()}catch(error){notice(error.message,true)}finally{button.disabled=false;button.textContent='+ Загрузить медиа'}};
+    wrap.append(list);target.append(wrap);
+  }
+  function works(){
+    intro('Все данные работы заполняются здесь один раз. Работа отображается в /works, а чекбокс «Отображать на главной» дополнительно выводит её в существующем блоке главной страницы.');
+    let s=section('Настройки раздела');fields(s.fields,[['visibility.works','Показывать раздел','checkbox'],['works.pageIntro','Вводный текст страницы /works','textarea'],['works.allLabel','Подпись ссылки на все работы'],['works.caseLabel','Подпись кнопки кейса']]);
+    config.works.items.forEach((item,i)=>{const target=listItem(item.title||'Работа '+(i+1),i,config.works.items);fields(target,[[`works.items.${i}.visible`,'Показывать в /works','checkbox'],[`works.items.${i}.featured`,'Отображать на главной','checkbox'],[`works.items.${i}.title`,'Название'],[`works.items.${i}.client`,'Подпись клиента'],[`works.items.${i}.category`,'Тип работы'],[`works.items.${i}.number`,'Номер'],[`works.items.${i}.duration`,'Срок проекта'],[`works.items.${i}.description`,'Описание','textarea'],[`works.items.${i}.caseUrl`,'Ссылка на полный кейс','text','Используйте https:// или оставьте поле пустым, чтобы открывалось встроенное видео.'],[`works.items.${i}.preview`,'Основное превью','media'],[`works.items.${i}.video`,'Основное видео','video'],[`works.items.${i}.previewAlt`,'Описание изображения']]);workGallery(target,item,i)});
+    addButton('+ Добавить работу',()=>{if(config.works.items.length>=30){notice('Максимум 30 работ.',true);return}const example=config.works.items[0]||window.SITE_DEFAULTS?.works.items[0];config.works.items.push(example?{...structuredClone(example),id:crypto.randomUUID(),title:'Новая работа',visible:true,featured:false,gallery:[]}:{id:crypto.randomUUID(),title:'Новая работа',client:'',category:'web',number:'',description:'',duration:'',preview:'assets/works/render-courses.jpg',previewAlt:'',video:'',gallery:[],caseUrl:'',visible:true,featured:false});changed();render()})
+  }
   function navigation(){
     const s=section('Навигация');
     field(s.fields,'hero.worksLabel','Пункт меню «Работы»');
@@ -296,7 +317,7 @@
   }
   function effects(){intro('Длительности указаны в миллисекундах. Настройки применяются вместе с публикацией контента.');let s=section('Оформление и метаданные');fields(s.fields,[['meta.accent','Акцентный цвет','color'],['effects.grainOpacity','Интенсивность шума, от 0 до 0,3','number'],['meta.title','Название вкладки'],['meta.description','Описание для поисковиков','textarea'],['effects.cursor','Курсор SVG','media']]);s=section('Главный экран');fields(s.fields,[['effects.heroSlideMs','Сборка первого слайда, мс','number'],['effects.heroTextMs','Появление текстового блока, мс','number'],['effects.heroPreviewMs','Сборка миниатюр, мс','number'],['effects.slideMs','Переход между слайдами, мс','number']]);s=section('Второй экран');fields(s.fields,[['effects.principlesMainMs','Построчное появление основного текста, мс','number'],['effects.principlesDescriptionMs','Нижний абзац, мс','number'],['effects.principlesOtherMs','Остальные элементы, мс','number']]);s=section('Работы и видео');fields(s.fields,[['effects.workTextMs','Расшифровка текста, мс','number'],['effects.videoTransitionMs','Пиксельный переход видео, мс','number'],['effects.videoScale','Размер видео, от 30 до 100%','number'],['effects.videoDim','Затемнение превью, от 0 до 100%','number']])}
   async function upload(file){return api('media',{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream','X-File-Name':encodeURIComponent(file.name)},body:file})}
-  async function media(){intro('Загруженные файлы хранятся на сервере. Для использования вставьте ссылку в нужный слайд, работу или текстовый блок. Максимальный размер — 25 МБ.');const button=create('button','secondary','+ Загрузить файлы'),picker=create('input');picker.type='file';picker.multiple=true;picker.accept='image/*,video/mp4,audio/mpeg';picker.hidden=true;button.onclick=()=>picker.click();picker.onchange=async()=>{button.disabled=true;try{for(const file of picker.files)await upload(file);notice('Файлы загружены.');await render()}catch(error){notice(error.message,true)}finally{button.disabled=false}};$('#content').append(button,picker);const data=await api('media');if(tab!=='media')return;if(!data.items.length){$('#content').append(create('p','empty','Здесь появятся загруженные вами файлы. Исходные изображения сайта уже доступны в полях контента.'));return}const grid=create('div','media-grid');grid.style.marginTop='24px';for(const item of data.items){const card=create('article','media-card');if(item.type.startsWith('image/')){const img=create('img');img.src=item.url;img.alt=item.name;img.loading='lazy';card.append(img)}else card.append(create('div','media-placeholder',item.type.startsWith('video/')?'Видео':'Аудио'));const body=create('div','media-card-content');body.append(create('strong','',item.name),create('small','',(item.size/1024/1024).toFixed(2)+' МБ'));const actions=create('div'),copy=create('button','small-button','Ссылка'),remove=create('button','small-button danger','Удалить');copy.onclick=async()=>{try{await navigator.clipboard.writeText(new URL(item.url,location.origin).href);notice('Ссылка скопирована.')}catch{prompt('Ссылка на файл',new URL(item.url,location.origin).href)}};remove.onclick=async()=>{if(!confirm('Удалить файл «'+item.name+'»?'))return;try{await api('media/'+item.id,{method:'DELETE'});await render()}catch(error){notice(error.message,true)}};actions.append(copy,remove);body.append(actions);card.append(body);grid.append(card)}$('#content').append(grid)}
+  async function media(){intro('Загруженные файлы хранятся на сервере. Для использования вставьте ссылку в нужный слайд, работу или текстовый блок. Максимальный размер — 25 МБ.');const button=create('button','secondary','+ Загрузить файлы'),picker=create('input');picker.type='file';picker.multiple=true;picker.accept='image/*,video/mp4,video/webm,audio/mpeg';picker.hidden=true;button.onclick=()=>picker.click();picker.onchange=async()=>{button.disabled=true;try{for(const file of picker.files)await upload(file);notice('Файлы загружены.');await render()}catch(error){notice(error.message,true)}finally{button.disabled=false}};$('#content').append(button,picker);const data=await api('media');if(tab!=='media')return;if(!data.items.length){$('#content').append(create('p','empty','Здесь появятся загруженные вами файлы. Исходные изображения сайта уже доступны в полях контента.'));return}const grid=create('div','media-grid');grid.style.marginTop='24px';for(const item of data.items){const card=create('article','media-card');if(item.type.startsWith('image/')){const img=create('img');img.src=item.url;img.alt=item.name;img.loading='lazy';card.append(img)}else card.append(create('div','media-placeholder',item.type.startsWith('video/')?'Видео':'Аудио'));const body=create('div','media-card-content');body.append(create('strong','',item.name),create('small','',(item.size/1024/1024).toFixed(2)+' МБ'));const actions=create('div'),copy=create('button','small-button','Ссылка'),remove=create('button','small-button danger','Удалить');copy.onclick=async()=>{try{await navigator.clipboard.writeText(new URL(item.url,location.origin).href);notice('Ссылка скопирована.')}catch{prompt('Ссылка на файл',new URL(item.url,location.origin).href)}};remove.onclick=async()=>{if(!confirm('Удалить файл «'+item.name+'»?'))return;try{await api('media/'+item.id,{method:'DELETE'});await render()}catch(error){notice(error.message,true)}};actions.append(copy,remove);body.append(actions);card.append(body);grid.append(card)}$('#content').append(grid)}
   async function history(){intro('Восстановление переносит выбранную версию в черновик. Чтобы показать её посетителям, нажмите «Опубликовать».');const data=await api('history');if(tab!=='history')return;const s=section('Опубликованные версии');if(!data.items.length){s.panel.append(create('p','muted','Публикаций через админку пока нет.'));return}for(const item of data.items){const row=create('div','history-row'),description=create('div');description.append(create('strong','',date(item.createdAt)),create('small','',item.revision===published?.revision?'Текущая публикация':'Сохранённая версия'));const button=create('button','secondary','Восстановить в черновик');button.onclick=async()=>{if(!confirm('Восстановить эту версию в черновик? Несохранённые изменения будут заменены.'))return;try{apply(await api('restore',{method:'POST',body:JSON.stringify({revision:item.revision,baseRevision:revision})}));notice('Версия восстановлена в черновик. Проверьте её в предпросмотре.');await render()}catch(error){notice(error.message,true)}};row.append(description,button);s.panel.append(row)}}
   async function render(){if(!config)return;$('#page-title').textContent=titles[tab];document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));$('#content').replaceChildren();try{await({home,slides,principles,process,about,faq,works,contacts,navigation,effects,media,history}[tab])()}catch(error){notice(error.message,true)}}
   document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{tab=button.dataset.tab;render()});$('#save').onclick=save;$('#publish').onclick=publish;

@@ -25,19 +25,19 @@
 
   const nav=q('.navigation'),stickyNav=q('.sticky-navigation');
   nav.replaceChildren();
-  function addNavigationLink(label,target,active=false){
+  function addNavigationLink(label,target,active=false,href=''){
     if (!target || c.visibility[target==='selected-works'?'works':target]===false) return;
     const link=el('a',active?'active fx':'fx',label);
-    link.href='#'+target;
+    link.href=href||'#'+target;
     nav.append(link);
     stickyNav.append(link.cloneNode(true));
   }
-  addNavigationLink(c.hero.worksLabel,'selected-works',true);
+  addNavigationLink(c.hero.worksLabel,'selected-works',true,'/works/');
   c.hero.navigation.forEach(item=>addNavigationLink(item.label,window.heroNavigationTarget(item)));
   const thumbs=q('.thumbnails');thumbs.replaceChildren();thumbs.classList.toggle('many-slides',c.hero.slides.length>5);
   c.hero.slides.forEach((slide,i)=>{const button=el('button','thumb'+(i===c.hero.initialSlide?' selected':''));button.dataset.project=i;button.setAttribute('aria-label',slide.title);button.setAttribute('aria-pressed',String(i===c.hero.initialSlide));const image=el('img');image.src=window.heroSlideMedia(slide).poster;image.alt='';button.append(image);thumbs.append(button)});
   const initial=c.hero.slides[c.hero.initialSlide]||c.hero.slides[0];q('#project').src=window.heroSlideMedia(initial).poster;
-  const card=q('.project-card'),cardImage=card.querySelector('img');cardImage.src=window.heroSlideMedia(initial).poster;cardImage.alt=initial.title;card.setAttribute('aria-label','Посмотреть '+initial.title);
+  const card=q('.project-card');card.hidden=!initial.previewVideo;card.setAttribute('aria-label','Открыть сайт проекта '+initial.title);
   for (const group of all('.social-links')) {
     group.replaceChildren();
     for (const item of c.hero.socials) {
@@ -69,7 +69,7 @@
   text('.principles-description',c.principles.description);text('.principles-name',c.principles.name);text('.principles-role',c.principles.role);text('.principles-founder blockquote',c.principles.quote);q('.principles-portrait img').src=c.principles.portrait;q('.principles-portrait img').alt=c.principles.name;
   const directionTemplate=q('.principles-directions button').cloneNode(true);q('.principles-directions').replaceChildren();c.principles.directions.forEach(item=>{const button=directionTemplate.cloneNode(true);text(button.querySelector('span'),item.label);button.dataset.panel=item.title;panels[item.title]=item.body;q('.principles-directions').append(button)});
   const workTemplate=q('.work').cloneNode(true),workList=q('#selected-works'),footer=workList.querySelector('.works-all');all('.work').forEach(node=>node.remove());
-  c.works.items.filter(item=>item.visible).forEach((item,index)=>{const article=workTemplate.cloneNode(true);article.dataset.work=index;const title=article.querySelector('.work-title');title.id='work-title-'+(index+1);article.setAttribute('aria-labelledby',title.id);text(title,item.title);text(article.querySelector('.work-client'),item.client);text(article.querySelector('.work-index .fx'),item.category);text(article.querySelector('.work-number'),item.number);text(article.querySelector('.work-description'),item.description);text(article.querySelector('.work-duration'),item.duration);const image=article.querySelector('.work-preview');image.src=item.preview;image.alt=item.previewAlt||item.title;const video=article.querySelector('video');video.dataset.src=item.video;video.setAttribute('aria-label','Видео проекта '+item.title);const link=article.querySelector('.work-case-link');link.dataset.caseIndex=index;link.dataset.caseUrl=item.caseUrl;text(link,c.works.caseLabel);article.querySelector('.work-play').setAttribute('aria-label','Воспроизвести видео '+item.title);workList.insertBefore(article,footer)});
+  c.works.items.filter(item=>item.visible&&item.featured).forEach((item,index)=>{const article=workTemplate.cloneNode(true);article.dataset.work=index;const title=article.querySelector('.work-title');title.id='work-title-'+(index+1);article.setAttribute('aria-labelledby',title.id);text(title,item.title);text(article.querySelector('.work-client'),item.client);text(article.querySelector('.work-index .fx'),item.category);text(article.querySelector('.work-number'),item.number);text(article.querySelector('.work-description'),item.description);text(article.querySelector('.work-duration'),item.duration);const image=article.querySelector('.work-preview');image.src=item.preview;image.alt=item.previewAlt||item.title;const video=article.querySelector('video');video.dataset.src=item.video;video.setAttribute('aria-label','Видео проекта '+item.title);const link=article.querySelector('.work-case-link');link.dataset.caseIndex=index;link.dataset.caseUrl=item.caseUrl;text(link,c.works.caseLabel);article.querySelector('.work-play').setAttribute('aria-label','Воспроизвести видео '+item.title);workList.insertBefore(article,footer)});
   text('.works-all .fx',c.works.allLabel);text('.contact-link',c.contacts.buttonLabel);q('.contact-link').href=c.contacts.telegram||('mailto:'+c.contacts.email);text('.panel-content .eyebrow',c.hero.brand+' / '+c.hero.agency);
   const processSection=q('#process');
   if(processSection&&c.process){

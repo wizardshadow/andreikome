@@ -1,6 +1,6 @@
 (() => {
   // Keep the original CMS fields compatible with already published slides.
-  window.heroSlideMedia = slide => /\.mp4(?:[?#]|$)/i.test(slide.image)
+  window.heroSlideMedia = slide => /\.(?:mp4|webm)(?:[?#]|$)/i.test(slide.image)
     ? {video:slide.image, poster:slide.thumbnail}
     : {video:'', poster:slide.image};
   const sections = {
@@ -24,12 +24,20 @@
       about.image = defaults.about.image;
     }
     const hero = {...input.hero};
-    hero.slides = hero.slides.map(slide => ({caseUrl:'', ...slide}));
+    hero.slides = hero.slides.map(slide => ({caseUrl:'',previewVideo:'', ...slide}));
     const legacySocials = ['x','threads','in','e-mail'];
     if (hero.socials.length === legacySocials.length &&
         hero.socials.every((item,i) => !item.url && item.label.toLowerCase() === legacySocials[i])) {
       hero.socials = ['IN','X','VK'].map(label => ({label,url:''}));
     }
-    return {...input, hero, about, visibility:{...defaults.visibility,...input.visibility}};
+    const inputWorks=input.works||{};
+    const works={...defaults.works,...inputWorks};
+    works.items=(Array.isArray(inputWorks.items)?inputWorks.items:defaults.works.items).map(item=>{
+      const gallery=Array.isArray(item.gallery)&&item.gallery.length
+        ? item.gallery.filter(value=>typeof value==='string'&&value)
+        : [item.preview,item.video].filter(Boolean);
+      return {...item,gallery,featured:item.featured??item.visible??false};
+    });
+    return {...input, hero, works, about, visibility:{...defaults.visibility,...input.visibility}};
   };
 })();

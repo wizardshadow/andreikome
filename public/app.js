@@ -244,7 +244,7 @@ async function bootSite(){
 document.addEventListener('pointerdown',()=>{unlocked=true},{once:true});document.addEventListener('keydown',()=>{unlocked=true},{once:true});
 document.querySelectorAll('button,a').forEach(el=>{el.addEventListener('pointerenter',()=>{sound();if(el.classList.contains('fx'))reveal(el)});el.addEventListener('focus',()=>{if(el.classList.contains('fx'))reveal(el)})});
 updateSound();
-const thumbs=[...document.querySelectorAll('.thumb')],project=document.querySelector('#project'),card=document.querySelector('.project-card'),viewer=document.querySelector('#viewer');let current=window.SITE_CONTENT.hero.initialSlide;
+const thumbs=[...document.querySelectorAll('.thumb')],project=document.querySelector('#project'),card=document.querySelector('.project-card'),cardVideo=card.querySelector('video'),viewer=document.querySelector('#viewer');let current=window.SITE_CONTENT.hero.initialSlide;
 const heroVideo=document.querySelector('#project-video'),viewerVideo=viewer.querySelector('video');
 const pixelCanvas=document.createElement('canvas');pixelCanvas.className='pixel-transition';pixelCanvas.hidden=true;pixelCanvas.setAttribute('aria-hidden','true');heroVideo.after(pixelCanvas);
 const pixelContext=pixelCanvas.getContext('2d');
@@ -333,13 +333,18 @@ async function assembleThumbnails(){
 }
 function updateSelection(index){
   thumbs.forEach((b,i)=>{b.classList.toggle('selected',i===index);b.setAttribute('aria-pressed',i===index)});
-  const slide=window.SITE_CONTENT.hero.slides[index],img=card.querySelector('img');
-  img.src=slideMedia[index].poster;
-  img.alt=slide.title;
+  const slide=window.SITE_CONTENT.hero.slides[index];
+  cardVideo.pause();
+  card.hidden=!slide.previewVideo;
+  if(slide.previewVideo){
+    cardVideo.poster=slideMedia[index].poster;
+    if(cardVideo.getAttribute('src')!==slide.previewVideo){cardVideo.src=slide.previewVideo;cardVideo.load()}
+    if(!reduced)cardVideo.play().catch(()=>{});
+  }else if(cardVideo.hasAttribute('src')){cardVideo.removeAttribute('src');cardVideo.load()}
   card.href=slide.caseUrl || '#viewer';
   if(slide.caseUrl)card.target='_blank';
   else card.removeAttribute('target');
-  card.setAttribute('aria-label','Посмотреть '+slide.title);
+  card.setAttribute('aria-label','Открыть сайт проекта '+slide.title);
 }
 updateSelection(current);
 async function choose(index){

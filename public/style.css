@@ -79,7 +79,7 @@
 .work-case-link{font:600 calc(16 * var(--work-unit))/1.1 Sonko,Arial,sans-serif;text-transform:uppercase;color:var(--accent)}
 .work-case-link:hover{color:#a92e00}
 .work.text-pending [data-work-text]{visibility:hidden}
-.works-all{display:flex;align-items:center;justify-content:space-between;width:100%;border-top:1px solid #0006;height:calc(92 * var(--work-unit));padding:0 var(--page-gutter);font:600 calc(48 * var(--work-unit))/1 Sonko,Arial,sans-serif;text-transform:uppercase;text-align:left;color:#101010}
+.works-all{display:flex;align-items:center;justify-content:space-between;width:100%;border-top:1px solid #0006;height:calc(92 * var(--work-unit));padding:0 var(--page-gutter);font:600 calc(48 * var(--work-unit))/1 Sonko,Arial,sans-serif;text-transform:uppercase;text-align:left;text-decoration:none;color:#101010}
 .works-all>span{text-box-trim:trim-both;text-box-edge:cap alphabetic}
 .works-dialog{max-width:1100px;padding:65px 35px 35px}.works-dialog h2{font-family:Sonko,Arial,sans-serif;font-size:clamp(26px,4vw,54px);letter-spacing:0;text-transform:uppercase}.works-dialog video{display:block;width:100%;max-height:65vh;margin-top:25px;object-fit:contain}.works-collection{display:grid;gap:12px;margin-top:24px}.works-collection button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:18px;border:1px solid #34332f;text-align:left;text-transform:uppercase}
 @media(max-width:900px){
@@ -174,6 +174,11 @@
 @media(prefers-reduced-motion:reduce){.faq-panel{transition:none}}
 
 [hidden]{display:none!important}
+
+.project-card{overflow:visible}
+.project-card video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+.project-card-tooltip{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,6px);width:max-content;max-width:calc(100vw - 2 * var(--page-gutter));padding:9px 12px;background:#000;border:1px solid var(--accent);border-radius:0;color:var(--accent);font:600 calc(12 * var(--unit))/1.1 Sonko,Arial,sans-serif;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity 140ms ease,transform 140ms ease}
+.project-card:hover .project-card-tooltip,.project-card:focus-visible .project-card-tooltip{opacity:1;transform:translate(-50%,0)}
 
 .thumbnails.many-slides{right:calc(var(--page-gutter) + 328 * var(--unit));overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-top:8px}.thumbnails.many-slides .thumb{flex-shrink:0}@media(max-width:900px){.thumbnails.many-slides{right:var(--page-gutter)}}
 
