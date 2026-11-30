@@ -32,6 +32,9 @@
     }
     const inputWorks=input.works||{};
     const works={...defaults.works,...inputWorks};
+    works.pageTitle=typeof inputWorks.pageTitle==='string'&&inputWorks.pageTitle.trim()
+      ? inputWorks.pageTitle
+      : defaults.works.pageTitle||'Проекты, в которых идея становится заметной.';
     works.items=(Array.isArray(inputWorks.items)?inputWorks.items:defaults.works.items).map(item=>{
       const gallery=Array.isArray(item.gallery)&&item.gallery.length
         ? item.gallery.filter(value=>typeof value==='string'&&value)

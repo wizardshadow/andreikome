@@ -213,7 +213,8 @@ async function dismissPreloader(){
   root.classList.add('is-exit');
   await wait(reduced?0:280);
   document.documentElement.classList.remove('loading');
-  root.remove();
+  root.hidden=true;
+  root.classList.remove('is-exit');
 }
 // Reveal the page after the branded Emotion-style loader finishes (no audio gate).
 async function bootSite(){

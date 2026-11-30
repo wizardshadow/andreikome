@@ -16,3 +16,5 @@
   pause.addEventListener('click',()=>{running=!running;pause.setAttribute('aria-pressed',String(!running));pause.textContent=running?'[ пауза ]':'[ продолжить ]';if(running)requestAnimationFrame(frame);else draw(last)});
   addEventListener('resize',()=>{resize();draw(last)},{passive:true});resize();draw(0);if(running)requestAnimationFrame(frame);
 })();
+clearTimeout(window._loaderFallback);
+window.AndreikoShell?.boot(window.normalizeSiteContent(structuredClone(window.SITE_DEFAULTS)));

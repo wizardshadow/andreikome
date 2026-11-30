@@ -11,6 +11,7 @@ function withContentDefaults(input){
     : hero;
   const inputWorks=input.works||{};
   const works={...DEFAULT_CONTENT.works,...inputWorks};
+  works.pageTitle=typeof inputWorks.pageTitle==='string'&&inputWorks.pageTitle.trim()?inputWorks.pageTitle:DEFAULT_CONTENT.works.pageTitle;
   works.items=(Array.isArray(inputWorks.items)?inputWorks.items:DEFAULT_CONTENT.works.items).map(item=>{
     const gallery=Array.isArray(item.gallery)&&item.gallery.length?item.gallery.filter(value=>typeof value==='string'&&value):[item.preview,item.video].filter(Boolean);
     return {...item,gallery,featured:item.featured??item.visible??false};

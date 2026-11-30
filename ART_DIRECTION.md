@@ -8,15 +8,23 @@
 
 ## Works page
 
-- The opening statement is the only oversized text moment.
+- The editable main heading is 48px on desktop; the editable supporting heading is 24px. Mobile sizes may step down without changing their hierarchy.
 - Projects form one continuous four-column index: name, type, disclosure control, media preview.
-- Expanding a project keeps its row in place and opens a full-width gallery directly below it. JPG/GIF remain still or animated by their own format; MP4/WEBM only play after user interaction and show controls.
-- Motion is quiet and initiated by the visitor: underline, orange state, plus-to-minus rotation and the gallery disclosure. No scroll reveals, parallax, autoplay or magnetic effects.
+- Expanding a project keeps its row in place and opens a full-width, equal-height media slider directly below it. Multiple media files move one slide at a time.
+- Disclosure and collapse resolve through the site's pixelation effect. Preview MP4/WEBM files autoplay muted, loop and play inline in both collapsed and expanded states; `prefers-reduced-motion` may disable autoplay.
+- The page uses the same symbol reveal, grain, smooth scrolling and cursor treatment as the homepage.
 
 ## Navigation
 
 - The existing black sticky header is the shared site navigation. Desktop keeps links left, the ANDREIKO mark centred and social links right; mobile uses the existing compact menu treatment.
 - `/works/` is a first-class destination and the active item there.
+- The full homepage footer is shared with every public page and is filled from the same CMS data.
+
+## Global page system
+
+- Every public route loads through the branded preloader, including cross-page navigation.
+- `/site-shell.css`, `/footer.css` and `/site-shell.js` are the shared implementation for sticky navigation, footer, kinetic smooth scroll, film grain, cursor trail and symbol decoding.
+- New routes must use this shared shell instead of copying or restyling these elements locally.
 
 ## Guardrails
 

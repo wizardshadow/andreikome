@@ -114,6 +114,9 @@ def add_cms_fields(content):
             slide["previewVideo"] = ""
             changed = True
     works = content["works"]
+    if "pageTitle" not in works:
+        works["pageTitle"] = "Проекты, в которых идея становится заметной."
+        changed = True
     if "pageIntro" not in works:
         works["pageIntro"] = "Мы работаем с брендами, которые готовы вести за собой. Помогаем им расти через дизайн и digital. Здесь — проекты, в которые мы вложили смысл, характер и внимание к каждой детали."
         changed = True
