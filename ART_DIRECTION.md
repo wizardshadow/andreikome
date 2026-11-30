@@ -8,12 +8,13 @@
 
 ## Works page
 
-- The kicker, main heading and supporting heading are edited from the Works CMS section. The main heading uses Sonko at 56px with zero tracking on desktop; the supporting heading is 24px. Mobile sizes may step down without changing their hierarchy.
+- The kicker, main heading and supporting heading are edited from the Works CMS section. The main heading uses Sonko at 56px with zero tracking and a maximum width of 860px on desktop; the supporting heading is 24px. Mobile sizes may step down without changing their hierarchy.
 - On desktop, the main heading and supporting copy share the same top alignment line; that alignment is structural and has no visible rule.
 - Projects form one continuous four-column index: name, type, disclosure control, media preview.
-- Expanding a project keeps its row in place and opens a viewport-wide media strip directly below it. Every frame is exactly 560px tall, while its intrinsic image or video ratio determines its width, so as many frames as fit remain visible; carousel controls advance one frame at a time.
-- The expanded strip supports left-button mouse dragging with eased inertial settling. The collapsed row shows the first three gallery items in upload order and anchors incomplete preview sets to the right edge.
-- Disclosure and collapse resolve through the site's pixelation effect. Preview MP4/WEBM files autoplay muted, loop and play inline in both collapsed and expanded states; `prefers-reduced-motion` may disable autoplay.
+- Expanding a project keeps its row in place and opens a viewport-wide media strip directly below it. Every frame is exactly 560px tall, while its intrinsic image or video ratio determines its width, so as many frames as fit remain visible. There are no arrows, slide counter or slide-by-slide snapping.
+- The expanded strip supports left-button mouse dragging with free kinetic deceleration and stops between frames instead of snapping to them. The collapsed row shows the first three gallery items in upload order and anchors incomplete preview sets to the right edge.
+- Disclosure and collapse resolve through the site's pixelation effect inside each future slide frame; never cover the whole strip with one dark preview. Preview MP4/WEBM files autoplay muted, loop and play inline in both collapsed and expanded states without controls or pointer interaction; `prefers-reduced-motion` may disable autoplay.
+- Expanded project metadata shares one visual top line. Number, duration and full-case link are 14px. The gap from the final project to the footer is 100px.
 - The disclosure symbol is a 24px plus precisely centred in its square; the expanded state rotates that same glyph into a cross.
 - The page uses the same symbol reveal, grain, smooth scrolling and cursor treatment as the homepage.
 
