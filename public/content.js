@@ -61,7 +61,7 @@
     }
     if(c.contacts.telegram){
       siteFooter.querySelector('.site-footer-telegram').href=c.contacts.telegram;
-      siteFooter.querySelector('.site-footer-cta').href=c.contacts.telegram;
+      siteFooter.querySelector('.site-footer-cta').href='/order/';
     }
 
   }

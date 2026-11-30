@@ -19,6 +19,7 @@
   };
   window.normalizeSiteContent = input => {
     const defaults=window.SITE_DEFAULTS;
+    const orderDefaults=defaults.order||window.ORDER_DEFAULTS;
     const about = {...defaults.about, ...input.about};
     if (about.image === 'assets/principles/artur.png') {
       about.image = defaults.about.image;
@@ -52,6 +53,18 @@
         ? {...item,gallery:primary}
         : item;
     });
-    return {...input, hero, works, about, visibility:{...defaults.visibility,...input.visibility}};
+    const inputOrder=input.order||{};
+    const questions=(Array.isArray(inputOrder.questions)?inputOrder.questions:orderDefaults.questions).map((question,index)=>({
+      id:typeof question.id==='string'&&question.id?question.id:`question-${index+1}`,
+      question:typeof question.question==='string'?question.question:'',
+      detailsLabel:typeof question.detailsLabel==='string'?question.detailsLabel:'',
+      detailsRequired:Boolean(question.detailsRequired),
+      options:(Array.isArray(question.options)?question.options:[]).map((option,optionIndex)=>({
+        id:typeof option.id==='string'&&option.id?option.id:`option-${optionIndex+1}`,
+        label:typeof option.label==='string'?option.label:''
+      }))
+    }));
+    const order={...orderDefaults,...inputOrder,questions};
+    return {...input, hero, works, order, about, visibility:{...defaults.visibility,...input.visibility}};
   };
 })();

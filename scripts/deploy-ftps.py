@@ -20,7 +20,9 @@ def release_files():
             continue
         source = Path(entry)
         relative = PurePosixPath(entry).relative_to("public")
-        if relative.parts[0] in {"api", "cms"} or relative.suffix.lower() == ".php":
+        if relative != PurePosixPath("api/order.php") and (
+            relative.parts[0] in {"api", "cms"} or relative.suffix.lower() == ".php"
+        ):
             continue
         files[relative] = source
 
@@ -157,6 +159,15 @@ def add_cms_fields(content):
         if gallery and gallery_counts[key] > 1 and any(value not in gallery for value in primary):
             item["gallery"] = primary
             changed = True
+    order_defaults = json.loads(Path("server/default-content.json").read_text(encoding="utf-8"))["order"]
+    if not isinstance(content.get("order"), dict):
+        content["order"] = order_defaults
+        changed = True
+    else:
+        for key, value in order_defaults.items():
+            if key not in content["order"]:
+                content["order"][key] = value
+                changed = True
     return changed
 
 

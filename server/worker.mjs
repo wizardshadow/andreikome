@@ -23,17 +23,30 @@ function withContentDefaults(input){
     const primary=[item.preview,item.video].filter(Boolean),key=JSON.stringify(item.gallery);
     return item.gallery.length&&galleryCounts.get(key)>1&&primary.some(url=>!item.gallery.includes(url))?{...item,gallery:primary}:item;
   });
-  return {...input,hero:normalizedHero,works,about:{...DEFAULT_CONTENT.about,...input.about},visibility:{...DEFAULT_CONTENT.visibility,...input.visibility}};
+  const inputOrder=input.order||{};
+  const order={...DEFAULT_CONTENT.order,...inputOrder};
+  order.questions=(Array.isArray(inputOrder.questions)?inputOrder.questions:DEFAULT_CONTENT.order.questions).map((question,index)=>({
+    id:typeof question.id==='string'&&question.id?question.id:`question-${index+1}`,
+    question:typeof question.question==='string'?question.question:'',
+    detailsLabel:typeof question.detailsLabel==='string'?question.detailsLabel:'',
+    detailsRequired:Boolean(question.detailsRequired),
+    options:(Array.isArray(question.options)?question.options:[]).map((option,optionIndex)=>({
+      id:typeof option.id==='string'&&option.id?option.id:`option-${optionIndex+1}`,
+      label:typeof option.label==='string'?option.label:''
+    }))
+  }));
+  return {...input,hero:normalizedHero,works,order,about:{...DEFAULT_CONTENT.about,...input.about},visibility:{...DEFAULT_CONTENT.visibility,...input.visibility}};
 }
 function validateContent(input){
   input=withContentDefaults(input);
-  const maxArrays={services:12,navigation:8,slides:20,socials:12,directions:8,items:30};
+  const maxArrays={services:12,navigation:8,slides:20,socials:12,directions:8,items:30,questions:30,options:20};
   function visit(value,template,path){
     if(Array.isArray(template)){if(!Array.isArray(value)||value.length>(maxArrays[path.split('.').at(-1)]||30))failure('Некорректный список: '+path);return value.map((v,i)=>visit(v,template[0],path+'.'+i))}
     if(template&&typeof template==='object'){if(!value||typeof value!=='object'||Array.isArray(value))failure('Некорректный раздел: '+path);const result={};for(const key of Object.keys(template)){if(!(key in value))failure('Отсутствует поле: '+path+'.'+key);result[key]=visit(value[key],template[key],path?path+'.'+key:key)}return result}
     if(typeof value!==typeof template)failure('Некорректный тип: '+path);
     if(typeof value==='string'){
       if(value.length>12000)failure('Слишком длинный текст: '+path);
+      if(path==='order.recipientEmail'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))failure('Укажите корректный email получателя');
       if(/\.(image|thumbnail|cardImage|preview|video|previewVideo|portrait|cursor|telegram|caseUrl|url)$/i.test(path)&&!allowedUrl(value))failure('Недопустимая ссылка: '+path);
       if((path==='meta.accent'||path==='about.accent')&&!/^#[0-9a-f]{6}$/i.test(value))failure('Цвет должен иметь формат #RRGGBB');
     }
@@ -48,6 +61,11 @@ function validateContent(input){
   if(!Number.isInteger(c.hero.initialSlide)||c.hero.initialSlide<0||c.hero.initialSlide>=c.hero.slides.length)failure('Выберите существующий начальный слайд');
   for(const slide of c.hero.slides)if(!slide.image||!slide.title.trim())failure('У каждого слайда должны быть название и изображение');
   for(const item of c.works.items)if(!item.title.trim()||!item.preview)failure('У каждой работы должны быть название и превью');
+  if(!c.order.questions.length)failure('Добавьте хотя бы один вопрос в форму заявки');
+  for(const question of c.order.questions){
+    if(!question.question.trim())failure('У каждого вопроса должен быть текст');
+    if(!question.options.length||question.options.some(option=>!option.label.trim()))failure('Добавьте варианты ответа к каждому вопросу');
+  }
   return c;
 }
 function identity(request){const id=request.headers.get('oai-authenticated-user-id'),email=request.headers.get('oai-authenticated-user-email');return id&&email?{id,email}:null}
@@ -99,6 +117,47 @@ async function adminApi(request,env,path){
   if(path.startsWith('/api/admin/media/')&&request.method==='DELETE'){const id=path.split('/').at(-1);if(!/^[\da-f-]{36}$/.test(id))failure('Некорректный файл');const record=await readRecord(store,'cms/uploads/'+id+'.json');if(!record)failure('Файл не найден',404);const state=await snapshot(env);if(JSON.stringify(state.draft.content).includes(record.data.url)||JSON.stringify((await published(env)).content).includes(record.data.url))failure('Файл используется в черновике или опубликованном сайте',409);await store.delete(record.data.url.slice(1));await store.delete('cms/uploads/'+id+'.json');return json({ok:true})}
   failure('Не найдено',404);
 }
+function answerText(content,input){
+  if(input.company)failure('Не удалось отправить заявку');
+  const started=Number(input.startedAt),elapsed=Date.now()-started;
+  if(!Number.isFinite(started)||elapsed<800||elapsed>2*60*60*1000)failure('Сессия формы устарела. Обновите страницу и повторите отправку.',409);
+  if(!Array.isArray(input.answers)||input.answers.length!==content.order.questions.length)failure('Ответьте на все вопросы');
+  const lines=['Новая заявка с andreiko.me/order','Дата: '+new Date().toISOString(),''];
+  const values=[];
+  content.order.questions.forEach((question,index)=>{
+    const answer=input.answers[index]||{};
+    if(answer.questionId!==question.id)failure('Структура формы изменилась. Обновите страницу и заполните её снова.',409);
+    const option=question.options.find(item=>item.id===answer.optionId);
+    const own=answer.optionId==='other'?String(answer.value||'').trim():'';
+    if(!option&&!own)failure('Выберите ответ на вопрос '+(index+1));
+    const value=own||option.label;
+    const details=String(answer.details||'').trim();
+    if(value.length>1000||details.length>1000)failure('Ответ слишком длинный');
+    if(question.detailsRequired&&!details)failure('Заполните уточнение к вопросу '+(index+1));
+    lines.push(`${index+1}. ${question.question}`,`Ответ: ${value}`);
+    if(details)lines.push(`${question.detailsLabel||'Уточнение'}: ${details}`);
+    lines.push('');values.push(value,details);
+  });
+  const replyTo=values.join(' ').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]||'';
+  return {text:lines.join('\n'),replyTo};
+}
+async function orderApi(request,env){
+  if(request.method!=='POST')failure('Метод не поддерживается',405);
+  sameOrigin(request);
+  const size=Number(request.headers.get('Content-Length')||0);
+  if(size>32*1024)failure('Заявка слишком большая',413);
+  const input=await request.json();
+  const content=(await published(env)).content;
+  const message=answerText(content,input);
+  if(!env.MAILER||typeof env.MAILER.send!=='function')failure('Сервис отправки временно недоступен',503);
+  await env.MAILER.send({
+    to:content.order.recipientEmail,
+    subject:'[ANDREIKO] Новая заявка',
+    text:message.text,
+    replyTo:message.replyTo||undefined
+  });
+  return json({ok:true});
+}
 // ZIP with stored entries keeps the existing downloadable site export available.
 const crcTable=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
 function crc32(data){let crc=0xffffffff;for(const value of data)crc=crcTable[(crc^value)&255]^(crc>>>8);return(crc^0xffffffff)>>>0}
@@ -106,6 +165,7 @@ function zipEntries(entries){const encoder=new TextEncoder(),chunks=[],central=[
 async function downloadZip(env){const live=await published(env),entries=[],encoder=new TextEncoder();for(const [path,asset] of Object.entries(STATIC_ASSETS)){if(path.startsWith('admin'))continue;entries.push([path,path==='index.html'?encoder.encode(pageHtml(live.content)):path==='content-defaults.js'?encoder.encode('window.SITE_DEFAULTS='+safeJson(live.content)+';'):bytes(asset)])}const urls=[...new Set(JSON.stringify(live.content).match(/\/media\/[\da-f-]+\.[a-z0-9]+/g)||[])];let total=entries.reduce((n,e)=>n+e[1].length,0);for(const url of urls){const obj=await bucket(env).get(url.slice(1));if(obj){if(total+obj.size>50*1024*1024)failure('Экспорт превышает 50 МБ. Экспортируйте контент JSON из админки.',413);const data=new Uint8Array(await obj.arrayBuffer());total+=data.length;entries.push([url.slice(1),data])}}return new Response(zipEntries(entries),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="ANDREIKO-Agency.zip"','Cache-Control':'no-store'}})}
 export default{async fetch(request,env){try{
   const url=new URL(request.url),path=url.pathname;
+  if(path==='/api/order'||path==='/api/order.php')return await orderApi(request,env);
   if(path.startsWith('/api/admin/'))return await adminApi(request,env,path);
   if(path==='/api/content')return json((await published(env)).content);
   if(path==='/admin'||path==='/admin/'){
@@ -117,6 +177,7 @@ export default{async fetch(request,env){try{
   if(!['GET','HEAD'].includes(request.method))failure('Метод не поддерживается',405);
   if(path==='/'||path==='/index.html')return new Response(request.method==='HEAD'?null:pageHtml((await published(env)).content),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
   if(path==='/works')return Response.redirect(url.origin+'/works/'+url.search,301);
+  if(path==='/order')return Response.redirect(url.origin+'/order/'+url.search,301);
   if(path==='/music')return Response.redirect(url.origin+'/music/'+url.search,301);
-  const key=path==='/music/'?'music/index.html':path==='/works/'?'works/index.html':cleanPath(path);if(key==='admin.html')failure('Не найдено',404);const asset=STATIC_ASSETS[key];if(!asset){const page=STATIC_ASSETS['404.html'];return new Response(request.method==='HEAD'?null:page.body,{status:404,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Robots-Tag':'noindex'}})}return dataResponse(bytes(asset),asset.type,request,asset.etag,asset.text?{'Cache-Control':'no-cache'}:{});
+  const key=path==='/music/'?'music/index.html':path==='/works/'?'works/index.html':path==='/order/'?'order/index.html':cleanPath(path);if(key==='admin.html')failure('Не найдено',404);const asset=STATIC_ASSETS[key];if(!asset){const page=STATIC_ASSETS['404.html'];return new Response(request.method==='HEAD'?null:page.body,{status:404,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Robots-Tag':'noindex'}})}return dataResponse(bytes(asset),asset.type,request,asset.etag,asset.text?{'Cache-Control':'no-cache'}:{});
 }catch(error){return json({error:error.status?error.message:'Не удалось выполнить операцию. Повторите попытку.'},error.status||500)}}};

@@ -16,7 +16,7 @@
     const socials=q('.sticky-socials');if(socials){socials.replaceChildren();for(const item of content.hero.socials||[]){if(!item.label?.trim())continue;const node=make(item.url?'a':'span','',item.label);if(item.url){node.href=item.url;node.target='_blank';node.rel='noopener noreferrer'}socials.append(node)}}
   }
   function renderFooter(content){
-    const footer=q('.site-footer');if(!footer)return;const email=footer.querySelector('.site-footer-email'),address=content.contacts.email?.replace(/^mailto:/i,'')||'info@andreiko.me';email.textContent=address;email.href='mailto:'+address;if(content.contacts.telegram){footer.querySelector('.site-footer-telegram').href=content.contacts.telegram;footer.querySelector('.site-footer-cta').href=content.contacts.telegram}
+    const footer=q('.site-footer');if(!footer)return;const email=footer.querySelector('.site-footer-email'),address=content.contacts.email?.replace(/^mailto:/i,'')||'info@andreiko.me';email.textContent=address;email.href='mailto:'+address;footer.querySelector('.site-footer-cta').href='/order/';if(content.contacts.telegram)footer.querySelector('.site-footer-telegram').href=content.contacts.telegram;
     const socials=footer.querySelector('.site-footer-socials');socials.replaceChildren();for(const item of content.hero.socials||[]){if(!item.label?.trim())continue;const node=make(item.url?'a':'span','',item.label);if(item.url){node.href=item.url;node.target='_blank';node.rel='noopener noreferrer'}socials.append(node)}
   }
   function initMenu(){
