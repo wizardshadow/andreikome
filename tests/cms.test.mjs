@@ -24,6 +24,10 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert(script.includes('work-slider-viewport'));
   assert(script.includes("node.naturalWidth||node.videoWidth"));
   assert(script.includes("--slide-width"));
+  const shell=await(await request('/site-shell.js',{user:null})).text();
+  assert(shell.includes("text.classList.add('site-footer-code-slots')"));
+  assert(shell.includes("cell.classList.toggle('is-decoded'"));
+  assert(shell.includes("button.addEventListener('pointerenter',update)"));
   const css=await(await request('/works/works-page.css',{user:null})).text();
   assert.match(css, /\.work-slider\{[^}]*width:calc\(100% \+ 2 \* var\(--page-gutter\)\)[^}]*margin-left:calc\(-1 \* var\(--page-gutter\)\)/);
   assert.match(css, /\.work-slider-viewport\{height:560px/);
@@ -32,6 +36,8 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert.match(css, /\.work-slide img,\.work-slide video\{[^}]*object-fit:cover/);
   assert(css.includes('font:700 48px'));
   assert(css.includes('font-size:24px'));
+  assert.match(css,/\.works-intro h1\{[^}]*grid-row:2[^}]*align-self:start/);
+  assert.match(css,/\.works-intro-copy\{[^}]*grid-row:2[^}]*align-self:start/);
   assert.match(css,/\.work-toggle span\{[^}]*inset:0[^}]*place-items:center[^}]*font:400 24px\/1/);
   const admin=await(await request('/admin.js',{user:null})).text();
   assert(admin.includes("['works.pageKicker','Подпись над заголовком /works']"));
