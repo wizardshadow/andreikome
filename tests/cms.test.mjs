@@ -22,9 +22,13 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert(script.includes('video.loop=true'));
   assert(script.includes('work-pixel-canvas'));
   assert(script.includes('work-slider-viewport'));
+  assert(script.includes("node.naturalWidth||node.videoWidth"));
+  assert(script.includes("--slide-width"));
   const css=await(await request('/works/works-page.css',{user:null})).text();
   assert.match(css, /\.work-slider\{[^}]*width:calc\(100% \+ 2 \* var\(--page-gutter\)\)[^}]*margin-left:calc\(-1 \* var\(--page-gutter\)\)/);
   assert.match(css, /\.work-slider-viewport\{height:560px/);
+  assert.match(css, /\.work-slider-track\{[^}]*gap:8px[^}]*width:max-content/);
+  assert.match(css, /\.work-slide\{flex:0 0 var\(--slide-width,996px\)/);
   assert.match(css, /\.work-slide img,\.work-slide video\{[^}]*object-fit:cover/);
   assert(css.includes('font:700 48px'));
   assert(css.includes('font-size:24px'));
