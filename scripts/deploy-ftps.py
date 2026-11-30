@@ -129,6 +129,9 @@ def add_cms_fields(content):
             slide["previewVideo"] = ""
             changed = True
     works = content["works"]
+    if "pageKicker" not in works:
+        works["pageKicker"] = "Наши работы"
+        changed = True
     if "pageTitle" not in works:
         works["pageTitle"] = "Проекты, в которых идея становится заметной."
         changed = True
@@ -141,6 +144,18 @@ def add_cms_fields(content):
             changed = True
         if "featured" not in item:
             item["featured"] = bool(item.get("visible"))
+            changed = True
+    gallery_counts = {}
+    for item in works["items"]:
+        gallery = item.get("gallery") or []
+        key = json.dumps(gallery, ensure_ascii=False, separators=(",", ":"))
+        gallery_counts[key] = gallery_counts.get(key, 0) + 1
+    for item in works["items"]:
+        gallery = item.get("gallery") or []
+        primary = [value for value in (item.get("preview"), item.get("video")) if value]
+        key = json.dumps(gallery, ensure_ascii=False, separators=(",", ":"))
+        if gallery and gallery_counts[key] > 1 and any(value not in gallery for value in primary):
+            item["gallery"] = primary
             changed = True
     return changed
 

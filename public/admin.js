@@ -82,7 +82,15 @@
   }
   async function publish(){if(dirty||!revision){if(!await save())return}busy=true;state();try{published=await api('publish',{method:'POST',body:JSON.stringify({revision})});notice('Изменения опубликованы. Обновите сайт, чтобы увидеть новую версию.')}catch(error){notice(error.message,true)}finally{busy=false;state()}}
   const read=path=>path.split('.').reduce((obj,key)=>obj[key],config);
-  const write=(path,value)=>{const parts=path.split('.');const key=parts.pop();parts.reduce((obj,k)=>obj[k],config)[key]=value;changed(path)};
+  function syncWorkGallery(path,value){
+    const match=/^works\.items\.(\d+)\.(preview|video)$/.exec(path);
+    if(!match)return;
+    const item=config.works.items[Number(match[1])],previous=item?.[match[2]];
+    if(!previous||!Array.isArray(item.gallery))return;
+    const index=item.gallery.indexOf(previous);
+    if(index>=0)item.gallery[index]=value;
+  }
+  const write=(path,value)=>{syncWorkGallery(path,value);const parts=path.split('.');const key=parts.pop();parts.reduce((obj,k)=>obj[k],config)[key]=value;changed(path)};
   function section(title){const panel=create('section','section'),heading=create('h2','',title),fields=create('div','fields');panel.append(heading,fields);$('#content').append(panel);return{panel,fields,heading}}
   const mediaUrl=value=>value?.startsWith('assets/')?'/'+value:value||'';
   function field(target,path,label,type='text',hint=''){
@@ -289,7 +297,7 @@
   }
   function works(){
     intro('Все данные работы заполняются здесь один раз. Работа отображается в /works, а чекбокс «Отображать на главной» дополнительно выводит её в существующем блоке главной страницы.');
-    let s=section('Настройки раздела');fields(s.fields,[['visibility.works','Показывать раздел','checkbox'],['works.pageTitle','Главный заголовок /works','textarea'],['works.pageIntro','Второй заголовок /works','textarea'],['works.allLabel','Подпись ссылки на все работы'],['works.caseLabel','Подпись кнопки кейса']]);
+    let s=section('Настройки раздела');fields(s.fields,[['visibility.works','Показывать раздел','checkbox'],['works.pageKicker','Подпись над заголовком /works'],['works.pageTitle','Главный заголовок /works','textarea'],['works.pageIntro','Второй заголовок /works','textarea'],['works.allLabel','Подпись ссылки на все работы'],['works.caseLabel','Подпись кнопки кейса']]);
     config.works.items.forEach((item,i)=>{const target=listItem(item.title||'Работа '+(i+1),i,config.works.items);fields(target,[[`works.items.${i}.visible`,'Показывать в /works','checkbox'],[`works.items.${i}.featured`,'Отображать на главной','checkbox'],[`works.items.${i}.title`,'Название'],[`works.items.${i}.client`,'Подпись клиента'],[`works.items.${i}.category`,'Тип работы'],[`works.items.${i}.number`,'Номер'],[`works.items.${i}.duration`,'Срок проекта'],[`works.items.${i}.description`,'Описание','textarea'],[`works.items.${i}.caseUrl`,'Ссылка на полный кейс','text','Используйте https:// или оставьте поле пустым, чтобы открывалось встроенное видео.'],[`works.items.${i}.preview`,'Основное превью','media'],[`works.items.${i}.video`,'Основное видео','video'],[`works.items.${i}.previewAlt`,'Описание изображения']]);workGallery(target,item,i)});
     addButton('+ Добавить работу',()=>{if(config.works.items.length>=30){notice('Максимум 30 работ.',true);return}const example=config.works.items[0]||window.SITE_DEFAULTS?.works.items[0];config.works.items.push(example?{...structuredClone(example),id:crypto.randomUUID(),title:'Новая работа',visible:true,featured:false,gallery:[]}:{id:crypto.randomUUID(),title:'Новая работа',client:'',category:'web',number:'',description:'',duration:'',preview:'assets/works/render-courses.jpg',previewAlt:'',video:'',gallery:[],caseUrl:'',visible:true,featured:false});changed();render()})
   }

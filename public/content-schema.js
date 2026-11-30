@@ -32,14 +32,25 @@
     }
     const inputWorks=input.works||{};
     const works={...defaults.works,...inputWorks};
+    works.pageKicker=typeof inputWorks.pageKicker==='string'&&inputWorks.pageKicker.trim()
+      ? inputWorks.pageKicker
+      : defaults.works.pageKicker||'Наши работы';
     works.pageTitle=typeof inputWorks.pageTitle==='string'&&inputWorks.pageTitle.trim()
       ? inputWorks.pageTitle
       : defaults.works.pageTitle||'Проекты, в которых идея становится заметной.';
-    works.items=(Array.isArray(inputWorks.items)?inputWorks.items:defaults.works.items).map(item=>{
+    const items=(Array.isArray(inputWorks.items)?inputWorks.items:defaults.works.items).map(item=>{
       const gallery=Array.isArray(item.gallery)&&item.gallery.length
         ? item.gallery.filter(value=>typeof value==='string'&&value)
         : [item.preview,item.video].filter(Boolean);
       return {...item,gallery,featured:item.featured??item.visible??false};
+    });
+    const galleryCounts=new Map();
+    for(const item of items){const key=JSON.stringify(item.gallery);galleryCounts.set(key,(galleryCounts.get(key)||0)+1)}
+    works.items=items.map(item=>{
+      const primary=[item.preview,item.video].filter(Boolean),key=JSON.stringify(item.gallery);
+      return item.gallery.length&&galleryCounts.get(key)>1&&primary.some(url=>!item.gallery.includes(url))
+        ? {...item,gallery:primary}
+        : item;
     });
     return {...input, hero, works, about, visibility:{...defaults.visibility,...input.visibility}};
   };
