@@ -20,6 +20,18 @@
     let busy=false;toggle.addEventListener('click',async()=>{if(busy)return;busy=true;const open=toggle.getAttribute('aria-expanded')!=='true';if(open)gallery.hidden=false;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',(open?'Закрыть':'Открыть')+' галерею проекта '+item.title);await pixelate(gallery,item.preview,open);if(!open){gallery.querySelectorAll('video').forEach(video=>video.pause());gallery.hidden=true}else if(!reduced)gallery.querySelectorAll('video').forEach(video=>video.play().catch(()=>{}));busy=false});row.append(title,type,toggle,teasers);article.append(row,gallery);return article;
   }
   function render(content){document.title='Наши работы — '+content.hero.brand;q('[data-works-kicker]').textContent='[ '+content.works.pageKicker+' ]';q('[data-works-title]').textContent=content.works.pageTitle;q('[data-works-intro]').textContent=content.works.pageIntro;const list=q('.works-list');list.replaceChildren();const items=content.works.items.filter(item=>item.visible);items.forEach((item,index)=>list.append(renderWork(item,index)));q('.works-empty').hidden=items.length>0}
-  async function load(){let content=window.normalizeSiteContent(structuredClone(window.SITE_DEFAULTS));try{const response=await fetch('/api/content',{cache:'no-store'});if(response.ok)content=window.normalizeSiteContent(await response.json())}catch{}render(content);clearTimeout(window._loaderFallback);await window.AndreikoShell.boot(content,{current:'/works/'})}
+  async function freshStaticContent(){
+    const response=await fetch('/content-defaults.js?cms='+Date.now(),{cache:'no-store'});
+    if(!response.ok)throw new Error('CMS content unavailable');
+    const source=(await response.text()).trim(),prefix='window.SITE_DEFAULTS=';
+    if(!source.startsWith(prefix))throw new Error('Unexpected CMS content');
+    return JSON.parse(source.slice(prefix.length).replace(/;\s*$/,''));
+  }
+  async function load(){
+    let input=structuredClone(window.SITE_DEFAULTS),loaded=false;
+    try{const response=await fetch('/api/content',{cache:'no-store'});if(response.ok){input=await response.json();loaded=true}}catch{}
+    if(!loaded)try{input=await freshStaticContent()}catch{}
+    const content=window.normalizeSiteContent(input);render(content);clearTimeout(window._loaderFallback);await window.AndreikoShell.boot(content,{current:'/works/'})
+  }
   load();
 })();

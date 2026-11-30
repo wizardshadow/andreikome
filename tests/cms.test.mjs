@@ -24,6 +24,9 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert(script.includes('work-slider-viewport'));
   assert(script.includes("node.naturalWidth||node.videoWidth"));
   assert(script.includes("--slide-width"));
+  assert(script.includes("'/content-defaults.js?cms='+Date.now()"));
+  assert(script.includes("cache:'no-store'"));
+  assert(script.includes("JSON.parse(source.slice(prefix.length)"));
   const shell=await(await request('/site-shell.js',{user:null})).text();
   assert(shell.includes("text.classList.add('site-footer-code-slots')"));
   assert(shell.includes("cell.classList.toggle('is-decoded'"));
