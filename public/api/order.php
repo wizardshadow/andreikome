@@ -42,16 +42,17 @@ if ($startedAt < 1 || $elapsed < 800 || $elapsed > 7200000) {
 
 $recordPath = dirname(__DIR__) . '/cms/published.json';
 $defaultsPath = dirname(__DIR__) . '/content-defaults.js';
-$content = null;
+$publishedContent = null;
 if (is_file($recordPath)) {
     $record = json_decode((string)file_get_contents($recordPath), true);
-    if (is_array($record) && isset($record['content']) && is_array($record['content'])) $content = $record['content'];
+    if (is_array($record) && isset($record['content']) && is_array($record['content'])) $publishedContent = $record['content'];
 }
-if (!is_array($content) && is_file($defaultsPath)) {
+$staticContent = null;
+if (is_file($defaultsPath)) {
     $source = trim((string)file_get_contents($defaultsPath));
     $prefix = 'window.SITE_DEFAULTS=';
     if (substr($source, 0, strlen($prefix)) === $prefix) {
-        $content = json_decode(rtrim(substr($source, strlen($prefix)), ";\r\n "), true);
+        $staticContent = json_decode(rtrim(substr($source, strlen($prefix)), ";\r\n "), true);
     }
 }
 
@@ -59,7 +60,12 @@ $orderDefaults = [
     'recipientEmail' => 'info@andreiko.me',
     'questions' => []
 ];
-$order = array_merge($orderDefaults, is_array($content['order'] ?? null) ? $content['order'] : []);
+$staticOrder = is_array($staticContent['order'] ?? null) ? $staticContent['order'] : [];
+$publishedOrder = is_array($publishedContent['order'] ?? null) ? $publishedContent['order'] : [];
+$order = array_merge($orderDefaults, $staticOrder, $publishedOrder);
+if (!is_array($order['questions'] ?? null) || !$order['questions']) {
+    $order['questions'] = is_array($staticOrder['questions'] ?? null) ? $staticOrder['questions'] : [];
+}
 $questions = is_array($order['questions'] ?? null) ? $order['questions'] : [];
 $answers = is_array($input['answers'] ?? null) ? $input['answers'] : [];
 if (!$questions || count($answers) !== count($questions)) fail_request('Ответьте на все вопросы');

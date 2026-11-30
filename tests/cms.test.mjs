@@ -86,13 +86,25 @@ test('legacy slides accept project URLs and publish edited social links', async 
   assert.deepEqual(live.hero.socials, content.hero.socials);
 });
 
-test('order page uses the shared shell and exposes an editable five-question terminal form',async()=>{
+test('order page keeps global effects without the shared header or footer',async()=>{
   const redirect=await request('/order',{user:null});assert.equal(redirect.status,301);assert.equal(redirect.headers.get('location'),'https://test.example/order/');
   const html=await(await request('/order/',{user:null})).text();
-  assert(html.includes('/site-shell.css'));assert(html.includes('/footer.css'));assert(html.includes('class="site-footer"'));assert(html.includes('doom.exe'));assert(html.includes('pentagon_hacking.com'));assert(html.includes('brifing.exe'));assert(html.includes('/order/order.js'));
+  assert(html.includes('/site-shell.css'));assert(!html.includes('/footer.css'));assert(!html.includes('class="site-footer"'));assert(!html.includes('class="sticky-header'));assert(html.includes('data-progress-cells'));assert(html.includes('data-order-close'));assert(html.includes('doom.exe'));assert(html.includes('pentagon_hacking.com'));assert(html.includes('brifing.exe'));assert(html.includes('/order/order.js'));
   assert.equal(defaults.order.questions.length,5);assert(defaults.order.questions.every(question=>question.options.length>=3));
   const admin=await(await request('/admin.js',{user:null})).text();assert(admin.includes("order:'Форма заявки'"));assert(admin.includes("'+ Добавить вопрос'"));assert(admin.includes("'+ Добавить вариант'"));
   const schema=await(await request('/content-schema.js',{user:null})).text();assert(schema.includes('const order={...orderDefaults,...inputOrder,questions}'));
+});
+
+test('footer application calls to action point to the order page',async()=>{
+  const [home,works]=await Promise.all([request('/',{user:null}).then(response=>response.text()),request('/works/',{user:null}).then(response=>response.text())]);
+  assert(home.includes('class="site-footer-cta" href="/order/"'));
+  assert(works.includes('class="site-footer-cta" href="/order/"'));
+});
+
+test('PHP order endpoint falls back to the public form questions',async()=>{
+  const php=await fs.readFile(new URL('../public/api/order.php',import.meta.url),'utf8');
+  assert(php.includes('$staticOrder ='));
+  assert(php.includes("$order['questions'] = is_array($staticOrder['questions'] ?? null)"));
 });
 
 test('order answers are validated and delivered to the email configured in CMS',async()=>{
