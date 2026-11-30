@@ -35,6 +35,8 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert(script.includes('video.disablePictureInPicture=true'));
   assert(!script.includes('work-slider-count'));
   assert(script.includes('const firstAddedMedia=media.slice(0,3)'));
+  assert(script.includes("make('button','work-teaser')"));
+  assert(script.includes("frame.addEventListener('click',()=>toggle.click())"));
   const shell=await(await request('/site-shell.js',{user:null})).text();
   assert(shell.includes("text.classList.add('site-footer-code-slots')"));
   assert(shell.includes("cell.classList.toggle('is-decoded'"));
@@ -46,6 +48,7 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert.match(css, /\.work-slide\{[^}]*flex:0 0 var\(--slide-width,996px\)/);
   assert.match(css, /\.work-slide img,\.work-slide video\{[^}]*object-fit:cover/);
   assert.match(css,/\.work-teasers\{[^}]*display:flex[^}]*justify-content:flex-end/);
+  assert.match(css,/\.work-teaser\{[^}]*padding:0[^}]*border:0/);
   assert.match(css,/\.work-slider-viewport\{[^}]*cursor:grab[^}]*touch-action:pan-y/);
   assert(css.includes('.work-slider-viewport.is-dragging,.work-slider-viewport.is-gliding{user-select:none'));
   assert(css.includes('.work-gallery.is-transitioning{overflow:hidden}'));
