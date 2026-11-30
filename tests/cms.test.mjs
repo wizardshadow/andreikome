@@ -27,6 +27,9 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert(script.includes("'/content-defaults.js?cms='+Date.now()"));
   assert(script.includes("cache:'no-store'"));
   assert(script.includes("JSON.parse(source.slice(prefix.length)"));
+  assert(script.includes("event.pointerType!=='mouse'||event.button!==0"));
+  assert(script.includes("1-Math.pow(1-progress,3)"));
+  assert(script.includes('const firstAddedMedia=media.slice(0,3)'));
   const shell=await(await request('/site-shell.js',{user:null})).text();
   assert(shell.includes("text.classList.add('site-footer-code-slots')"));
   assert(shell.includes("cell.classList.toggle('is-decoded'"));
@@ -37,7 +40,11 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert.match(css, /\.work-slider-track\{[^}]*gap:8px[^}]*width:max-content/);
   assert.match(css, /\.work-slide\{flex:0 0 var\(--slide-width,996px\)/);
   assert.match(css, /\.work-slide img,\.work-slide video\{[^}]*object-fit:cover/);
-  assert(css.includes('font:700 48px'));
+  assert.match(css,/\.work-teasers\{[^}]*display:flex[^}]*justify-content:flex-end/);
+  assert.match(css,/\.work-slider-viewport\{[^}]*cursor:grab[^}]*touch-action:pan-y/);
+  assert(css.includes('.work-slider-viewport.is-dragging,.work-slider-viewport.is-gliding{scroll-snap-type:none'));
+  assert(css.includes('font:600 56px/.98 Sonko'));
+  assert(css.includes('letter-spacing:0'));
   assert(css.includes('font-size:24px'));
   assert.match(css,/\.works-intro h1\{[^}]*grid-row:2[^}]*align-self:start/);
   assert.match(css,/\.works-intro-copy\{[^}]*grid-row:2[^}]*align-self:start/);
