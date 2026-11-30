@@ -90,6 +90,7 @@ test('order page keeps global effects without the shared header or footer',async
   const redirect=await request('/order',{user:null});assert.equal(redirect.status,301);assert.equal(redirect.headers.get('location'),'https://test.example/order/');
   const html=await(await request('/order/',{user:null})).text();
   assert(html.includes('/site-shell.css'));assert(!html.includes('/footer.css'));assert(!html.includes('class="site-footer"'));assert(!html.includes('class="sticky-header'));assert(html.includes('data-progress-cells'));assert(html.includes('data-order-close'));assert(html.includes('doom.exe'));assert(html.includes('pentagon_hacking.com'));assert(html.includes('brifing.exe'));assert(html.includes('/order/order.js'));
+  const orderCss=await(await request('/order/order.css',{user:null})).text();assert(orderCss.includes('transform:translateY(var(--sonko-optical-y))'));assert(orderCss.includes('padding:14px 20px 10px'));
   assert.equal(defaults.order.questions.length,5);assert(defaults.order.questions.every(question=>question.options.length>=3));
   const admin=await(await request('/admin.js',{user:null})).text();assert(admin.includes("order:'Форма заявки'"));assert(admin.includes("'+ Добавить вопрос'"));assert(admin.includes("'+ Добавить вариант'"));
   const schema=await(await request('/content-schema.js',{user:null})).text();assert(schema.includes('const order={...orderDefaults,...inputOrder,questions}'));
@@ -105,6 +106,8 @@ test('PHP order endpoint falls back to the public form questions',async()=>{
   const php=await fs.readFile(new URL('../public/api/order.php',import.meta.url),'utf8');
   assert(php.includes('$staticOrder ='));
   assert(php.includes("$order['questions'] = is_array($staticOrder['questions'] ?? null)"));
+  assert(php.includes("'Return-Path: ' . $fromAddress"));
+  assert(php.includes("'-f' . $fromAddress"));
 });
 
 test('order answers are validated and delivered to the email configured in CMS',async()=>{

@@ -124,17 +124,27 @@ if ($handle && flock($handle, LOCK_EX)) {
 
 $subject = '=?UTF-8?B?' . base64_encode('[ANDREIKO] Новая заявка') . '?=';
 $fromHost = preg_replace('/[^a-z0-9.-]/i', '', $host) ?: 'andreiko.me';
+$fromAddress = 'no-reply@' . $fromHost;
 $headers = [
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
     'Content-Transfer-Encoding: 8bit',
-    'From: ANDREIKO <no-reply@' . $fromHost . '>'
+    'From: ANDREIKO <' . $fromAddress . '>',
+    'Sender: ' . $fromAddress,
+    'Return-Path: ' . $fromAddress,
+    'Date: ' . date(DATE_RFC2822),
+    'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $fromHost . '>',
+    'X-Mailer: PHP/' . PHP_VERSION
 ];
 if (preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', implode(' ', $searchable), $match)) {
     $headers[] = 'Reply-To: ' . $match[0];
 }
 
-if (!mail($recipient, $subject, implode("\n", $lines), implode("\r\n", $headers))) {
+$message = implode("\r\n", $lines);
+$headerText = implode("\r\n", $headers);
+$sent = @mail($recipient, $subject, $message, $headerText, '-f' . $fromAddress);
+if (!$sent) $sent = @mail($recipient, $subject, $message, $headerText);
+if (!$sent) {
     fail_request('Не удалось отправить заявку. Попробуйте ещё раз позже.', 502);
 }
 
