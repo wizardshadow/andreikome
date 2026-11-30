@@ -85,6 +85,21 @@ def remote_digest(host, user, password, path, expected_size=None):
         return hashlib.file_digest(data, "sha256").hexdigest()
 
 
+def remote_matches(source, remote_size, digest, host, user, password, path):
+    local_size = source.stat().st_size
+    if remote_size != local_size:
+        return False
+    # Re-downloading unchanged production videos and large raster assets can
+    # take minutes on the shared FTPS host and frequently stalls. Their byte
+    # size is stable enough for the skip decision; every newly uploaded file
+    # is still verified by digest before the atomic rename below.
+    if local_size >= 256 * 1024 and source.suffix.lower() in {
+        ".avif", ".gif", ".jpg", ".jpeg", ".mp4", ".png", ".webm", ".webp",
+    }:
+        return True
+    return remote_digest(host, user, password, path, local_size) == digest
+
+
 def upload_verified(ftp, source, relative, release_id, host, user, password):
     directory = PurePosixPath("/") / relative.parent
     temporary = f".{relative.name}.{release_id}.upload"
@@ -205,9 +220,10 @@ def publish(ftp, files, release_id, host, user, password):
                 raise
             remote_size = None
 
-        same_file = remote_size == source.stat().st_size and remote_digest(
-            host, user, password, directory / relative.name, source.stat().st_size,
-        ) == digest
+        same_file = remote_matches(
+            source, remote_size, digest, host, user, password,
+            directory / relative.name,
+        )
         if relative == PurePosixPath("content-defaults.js") and remote_size is not None:
             if same_file:
                 restore_cms_content(ftp, relative, digest, release_id, host, user, password)
