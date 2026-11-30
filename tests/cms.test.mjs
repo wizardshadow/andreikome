@@ -28,7 +28,9 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert(script.includes("cache:'no-store'"));
   assert(script.includes("JSON.parse(source.slice(prefix.length)"));
   assert(script.includes("event.pointerType!=='mouse'||event.button!==0"));
-  assert(script.includes("Math.pow(.94,deltaTime/16.667)"));
+  assert(script.includes("const from=viewport.scrollLeft,target=clamp(from+velocity*420)"));
+  assert(script.includes("1-Math.pow(1-progress,3)"));
+  assert(script.includes("gallery.animate(frames,{duration:400"));
   assert(script.includes('video.controls=false'));
   assert(script.includes('video.disablePictureInPicture=true'));
   assert(!script.includes('work-slider-count'));
@@ -46,6 +48,7 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert.match(css,/\.work-teasers\{[^}]*display:flex[^}]*justify-content:flex-end/);
   assert.match(css,/\.work-slider-viewport\{[^}]*cursor:grab[^}]*touch-action:pan-y/);
   assert(css.includes('.work-slider-viewport.is-dragging,.work-slider-viewport.is-gliding{user-select:none'));
+  assert(css.includes('.work-gallery.is-transitioning{overflow:hidden}'));
   assert(!css.includes('scroll-snap-type'));
   assert(!css.includes('scroll-snap-align'));
   assert.match(css,/\.work-slide img,\.work-slide video\{[^}]*pointer-events:none/);
