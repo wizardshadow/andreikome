@@ -23,6 +23,9 @@ test('works page inherits the shared shell and uses autoplaying pixel slider med
   assert(script.includes('work-pixel-canvas'));
   assert(script.includes('work-slider-viewport'));
   const css=await(await request('/works/works-page.css',{user:null})).text();
+  assert.match(css, /\.work-slider\{[^}]*width:calc\(100% \+ 2 \* var\(--page-gutter\)\)[^}]*margin-left:calc\(-1 \* var\(--page-gutter\)\)/);
+  assert.match(css, /\.work-slider-viewport\{height:560px/);
+  assert.match(css, /\.work-slide img,\.work-slide video\{[^}]*object-fit:cover/);
   assert(css.includes('font:700 48px'));
   assert(css.includes('font-size:24px'));
 });

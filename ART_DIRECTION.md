@@ -10,7 +10,7 @@
 
 - The editable main heading is 48px on desktop; the editable supporting heading is 24px. Mobile sizes may step down without changing their hierarchy.
 - Projects form one continuous four-column index: name, type, disclosure control, media preview.
-- Expanding a project keeps its row in place and opens a full-width, equal-height media slider directly below it. Multiple media files move one slide at a time.
+- Expanding a project keeps its row in place and opens a viewport-wide media slider directly below it. Every media frame is exactly 560px tall and fills the frame edge to edge; multiple files move one slide at a time.
 - Disclosure and collapse resolve through the site's pixelation effect. Preview MP4/WEBM files autoplay muted, loop and play inline in both collapsed and expanded states; `prefers-reduced-motion` may disable autoplay.
 - The page uses the same symbol reveal, grain, smooth scrolling and cursor treatment as the homepage.
 
