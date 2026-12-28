@@ -11,6 +11,8 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 from urllib.request import urlopen
 
+USE_TLS = True
+
 
 def release_files():
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "public"])
@@ -45,9 +47,10 @@ def ensure_directory(ftp, directory):
 
 def transfer(host, user, password, destination, *options, output=None):
     credentials = json.dumps(f"{user}:{password}", ensure_ascii=False)
+    tls = ("--ssl-reqd",) if USE_TLS else ()
     return subprocess.run(
         [
-            "curl", "--disable", "--config", "-", "--ssl-reqd", "--silent",
+            "curl", "--disable", "--config", "-", *tls, "--silent",
             "--show-error", "--connect-timeout", "20", "--max-time", "90",
             *options,
             f"ftp://{host}/%2F{quote(destination.as_posix().lstrip('/'))}",
@@ -82,7 +85,7 @@ def remote_digest(host, user, password, path, expected_size=None):
         # connection open until curl's low-speed timeout. A complete file is
         # still safe to hash and prevents an otherwise endless redeploy loop.
         if result.returncode and received_size != expected_size:
-            raise OSError(f"FTPS read failed for {path} (curl exit {result.returncode})")
+            raise OSError(f"FTP read failed for {path} (curl exit {result.returncode})")
         data.seek(0)
         return hashlib.file_digest(data, "sha256").hexdigest()
 
@@ -108,7 +111,7 @@ def upload_verified(ftp, source, relative, release_id, host, user, password):
     remote_temp = directory / temporary
     result = transfer(host, user, password, remote_temp, "--upload-file", str(source))
     if result.returncode:
-        raise OSError(f"FTPS upload failed for {relative} (curl exit {result.returncode})")
+        raise OSError(f"FTP upload failed for {relative} (curl exit {result.returncode})")
     with source.open("rb") as data:
         digest = hashlib.file_digest(data, "sha256").hexdigest()
     if remote_digest(host, user, password, remote_temp, source.stat().st_size) != digest:
@@ -233,6 +236,46 @@ def restore_cms_content(ftp, relative, default_digest, release_id, host, user, p
         print("Restored public content from the saved CMS publication", flush=True)
 
 
+def auth_tls_rejected(error):
+    text = str(error).upper()
+    return "AUTH" in text and ("NOT UNDERSTOOD" in text or text.startswith("500") or text.startswith("502"))
+
+
+def open_ftp(host, user, password):
+    global USE_TLS
+    tls = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30)
+    try:
+        tls.connect(host, 21)
+        tls.login(user, password)
+        tls.prot_p()
+        tls.voidcmd("TYPE I")
+        USE_TLS = True
+        print("Connected with explicit FTPS", flush=True)
+        return tls
+    except ftplib.error_perm as error:
+        try:
+            tls.close()
+        except Exception:
+            pass
+        if not auth_tls_rejected(error):
+            raise
+        print("Server rejected AUTH TLS; using plain FTP", flush=True)
+    except Exception:
+        try:
+            tls.close()
+        except Exception:
+            pass
+        raise
+
+    ftp = ftplib.FTP(timeout=30)
+    ftp.connect(host, 21)
+    ftp.login(user, password)
+    ftp.voidcmd("TYPE I")
+    USE_TLS = False
+    print("Connected with plain FTP", flush=True)
+    return ftp
+
+
 def publish(ftp, files, release_id, host, user, password):
     for relative, source in files:
         directory = PurePosixPath("/") / relative.parent
@@ -281,18 +324,21 @@ def main():
     host, user, password = (os.environ[name] for name in required)
     release_id = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
     for attempt in range(3):
+        ftp = None
         try:
-            with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
-                ftp.connect(host, 21)
-                ftp.login(user, password)
-                ftp.prot_p()
-                ftp.voidcmd("TYPE I")
-                publish(ftp, files, release_id, host, user, password)
+            ftp = open_ftp(host, user, password)
+            publish(ftp, files, release_id, host, user, password)
             break
         except (OSError, EOFError, ftplib.error_temp):
             if attempt == 2:
                 raise
             time.sleep(5 * (attempt + 1))
+        finally:
+            if ftp is not None:
+                try:
+                    ftp.quit()
+                except Exception:
+                    ftp.close()
 
     with urlopen("https://andreiko.me/", timeout=30) as response:
         if response.status != 200:
