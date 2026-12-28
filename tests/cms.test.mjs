@@ -96,6 +96,15 @@ test('order page keeps global effects without the shared header or footer',async
   const schema=await(await request('/content-schema.js',{user:null})).text();assert(schema.includes('const order={...orderDefaults,...inputOrder,questions}'));
 });
 
+test('decrypt split keeps wrapping spaces on the previous word',async()=>{
+  const [app,shell]=await Promise.all([request('/app.js',{user:null}).then(response=>response.text()),request('/site-shell.js',{user:null}).then(response=>response.text())]);
+  assert(!app.includes("gap.className='word space-word'"));
+  assert(app.includes('appendSpace(lastWord'));
+  assert(app.includes("if(reduced){settleReveal(el);return Promise.resolve()}"));
+  assert(shell.includes('if(space&&lastWord)'));
+  assert(shell.includes("if(reduced){el.textContent=value;el.dataset.revealing='';return Promise.resolve()}"));
+});
+
 test('footer application calls to action point to the order page',async()=>{
   const [home,works]=await Promise.all([request('/',{user:null}).then(response=>response.text()),request('/works/',{user:null}).then(response=>response.text())]);
   assert(home.includes('class="site-footer-cta" href="/order/"'));

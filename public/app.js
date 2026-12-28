@@ -13,23 +13,25 @@ function prepare(el){
   if(el.dataset.ready==='1'&&el.querySelector('.letter'))return;
   const text=originalText(el);
   el.dataset.original=text;el.setAttribute('aria-label',text);el.dataset.ready='1';el.textContent='';
+  // Keep spaces on the previous word so a filled line cannot wrap a space-word onto the next line.
+  let lastWord=null;
   text.split(/(\s+)/u).filter(Boolean).forEach(token=>{
     if(/^\s+$/u.test(token)){
       if (el.matches('[data-about], .work-description')) {
         el.append(token);
         return;
       }
-      const gap=document.createElement('span');gap.className='word space-word';
-      [...token].forEach(c=>appendSpace(gap,c===' '?'\u00a0':c));
-      el.append(gap);return;
+      if(!lastWord){lastWord=document.createElement('span');lastWord.className='word';el.append(lastWord)}
+      [...token].forEach(c=>appendSpace(lastWord,c===' '?'\u00a0':c));
+      return;
     }
-    const word=document.createElement('span');word.className='word';
+    lastWord=document.createElement('span');lastWord.className='word';
     [...token].forEach(c=>{
       const span=document.createElement('span');span.className='letter';span.dataset.char=c;
       const glyph=document.createElement('span');glyph.className='glyph';glyph.textContent=c;
-      span.append(glyph);span.setAttribute('aria-hidden','true');word.append(span);
+      span.append(glyph);span.setAttribute('aria-hidden','true');lastWord.append(span);
     });
-    el.append(word);
+    el.append(lastWord);
   });
 }
 function settleReveal(el){
