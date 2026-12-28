@@ -6,13 +6,13 @@
 }
 @font-face {
   font-family: Sonko;
-  src: url('../assets/sonko-regular.otf?v=2') format('opentype');
+  src: url('../assets/sonko-regular.ttf?v=3') format('truetype');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: Sonko;
-  src: url('../assets/sonko-medium.otf?v=2') format('opentype');
+  src: url('../assets/sonko-medium.ttf?v=3') format('truetype');
   font-weight: 600;
   font-display: swap;
 }
